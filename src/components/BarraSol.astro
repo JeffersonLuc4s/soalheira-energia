@@ -1,0 +1,86 @@
+---
+// O contorno do morro é a curva de geração da casa de exemplo: o sol anda em cima do que o telhado gera.
+import { MIN, MAX } from '../lib/dia.js';
+import { CASA } from '../lib/energia.js';
+import { fracao, altura } from '../scripts/escala.js';
+// só o trecho com sol; no resto a linha é a borda do chão
+const pontos = [];
+for (let h = CASA.nascer; h <= CASA.por + 0.001; h += 0.1) pontos.push(`${(fracao(h) * 1000).toFixed(1)} ${(100 - altura(h) * 100).toFixed(1)}`);
+const crista = `M${pontos.join('L')}`;
+const morro = `${crista}Z`;
+---
+<div class="barra" id="barra-sol" role="group" aria-label="Hora do dia">
+  <div class="chao"></div>
+  <div class="trilho" id="trilho">
+    <svg class="morro" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="terra" d={morro} /></svg>
+    <svg class="morro linha" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d={crista} /></svg>
+    <svg class="morro linha andado" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d={crista} /></svg>
+    <p class="hora" id="hora-grande" aria-hidden="true">12h</p>
+    <p class="convite" id="convite" hidden>Arraste o sol</p>
+    <label class="so-leitor" for="hora-do-dia">Hora do dia. Mude para ver a casa em outro momento.</label>
+    <input type="range" autocomplete="off" id="hora-do-dia" min={MIN} max={MAX} step="0.5" value="12" aria-valuetext="12h, meio-dia" />
+    <div class="astro"><span class="disco"></span></div>
+        <div class="paradas">
+      <button type="button" data-parada="manha">Manhã</button>
+      <button type="button" data-parada="meiodia" aria-current="true">Meio-dia</button>
+      <button type="button" data-parada="tarde">Tarde</button>
+      <button type="button" data-parada="noite">Noite</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .barra { position: fixed; z-index: 30; inset: auto 0 0; height: var(--barra); padding: 0 var(--margem); color: var(--chao-texto); pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --alto: var(--morro); --raio: min(1.9rem, 8vw); transition: --alto .28s ease-out }
+  /* fora da abertura o morro abaixa para não tapar a leitura. --barra não muda: nada na página se mexe */
+  .baixa { --alto: 1rem; --raio: min(1.35rem, 6vw) }
+  .barra, .barra * { touch-action: pan-y }
+  :global(html:not(.js)) .barra { display: none }
+
+  .chao { position: absolute; inset: var(--morro) 0 0; background: var(--chao); pointer-events: auto; cursor: pointer; border-top: 1.5px solid var(--crista) }
+  /* depois que o sol se põe, a terra escurece */
+  .chao::after { content: ''; position: absolute; inset: 0 0 0 calc(var(--margem) + var(--p-noite, .64) * (100% - 2 * var(--margem))); background: var(--chao-noite) }
+
+  .trilho { position: relative; height: 100%; container-type: inline-size }
+  .morro { position: absolute; left: 0; top: calc(var(--morro) - var(--alto)); width: 100%; height: calc(var(--alto) + 1.5px); overflow: visible; pointer-events: none }
+  .terra { fill: var(--chao); pointer-events: auto; cursor: pointer }
+  .linha path { fill: none; stroke: var(--crista); stroke-width: 1.5; vector-effect: non-scaling-stroke }
+  /* o caminho que o sol já fez */
+  .andado { clip-path: inset(-6px calc(100% - var(--p, .35) * 100%) 0 0) }
+  .andado path { stroke: var(--sol); stroke-width: 3.5 }
+
+  /* na ponta direita da faixa, longe das paradas: em cima do morro ela parecia dizer a hora da parada de baixo */
+  .hora { position: absolute; right: 0; top: var(--morro); height: var(--pe); margin: 0; display: flex; align-items: center; font: 400 min(2rem, 9vw)/1 var(--titulo); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none }
+
+  /* o input existe para teclado e leitor de tela; o dedo pega o sol */
+  input { position: absolute; inset: 0 0 auto; width: 100%; height: var(--morro); margin: 0; opacity: 0; pointer-events: none }
+
+  .astro { --lado: min(3.5rem, 15vw); position: absolute; left: 0; top: calc(var(--morro) - var(--lado) / 2 - var(--raio) * .42); width: var(--lado); height: var(--lado); margin-left: calc(var(--lado) / -2); display: grid; place-items: center; transform: translate(calc(var(--p, .35) * 100cqw), calc(var(--a, 1) * -1 * var(--alto))); pointer-events: auto; cursor: grab }
+  .disco { width: var(--raio); height: var(--raio); border-radius: 50%; background: var(--sol); box-shadow: 0 0 0 .25rem var(--chao); transition: transform .18s ease-out, width .28s ease-out, height .28s ease-out }
+  .pega .disco { transform: scale(1.22) }
+  .pega .astro { cursor: grabbing }
+  input:focus-visible ~ .astro .disco { outline: 3px solid var(--sol); outline-offset: .45rem }
+
+  /* escrito dentro do morro, encostado no sol o dia inteiro: não cobre a casa em hora nenhuma */
+  .convite { position: absolute; left: calc(var(--p-hora, .33) * 100%); top: calc(var(--morro) - .15rem); transform: translate(-50%, -100%); margin: 0; font-weight: 600; font-size: min(1rem, 4.1vw); line-height: 1.3; white-space: nowrap; pointer-events: none }
+  .baixa .convite { visibility: hidden }
+  .convite:not([hidden]) ~ .astro .disco { animation: chama .7s ease-in-out 1.4s 2 }
+  @keyframes chama { 30% { transform: translateX(.55rem) } 70% { transform: translateX(-.55rem) } }
+
+  .convite[hidden] { display: none }
+
+  .paradas { position: absolute; inset: var(--morro) 0 auto; height: var(--pe) }
+  .paradas button { position: absolute; left: calc(var(--p) * 100%); top: 0; transform: translateX(-50%); min-width: 44px; height: var(--pe); padding: 0 5px; border: 0; background: none; color: inherit; font: 500 min(1rem, 4.1vw)/1 var(--corpo); white-space: nowrap; cursor: pointer; pointer-events: auto }
+  .paradas button::after { content: ''; position: absolute; inset: auto .3rem .5rem; height: 3px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .2s }
+  .paradas button[aria-current] { font-weight: 700 }
+  .paradas button[aria-current]::after { transform: none }
+  .paradas button:hover::after { transform: none }
+  .paradas button:focus-visible { outline: 3px solid var(--chao-texto); outline-offset: -4px }
+
+  @media (max-width: 379px) { .hora { font-size: min(1.7rem, 7.6vw) } .paradas button { font-size: min(.9375rem, 4.3vw); padding: 0 2px } .paradas button::after { inset-inline: .1rem } }
+  @media (min-width: 600px) { .hora { font-size: 2.6rem } }
+  @media (forced-colors: active) { .disco { background: Highlight } .chao { border-top: 2px solid } }
+</style>
+
+<script>
+  import '../scripts/barra.js';
+</script>

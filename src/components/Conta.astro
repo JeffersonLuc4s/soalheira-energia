@@ -1,0 +1,100 @@
+---
+import { totais } from '../lib/energia.js';
+/* Casa de exemplo ligada à rede, sem bateria, 30 dias iguais de sol. Os kWh saem do mesmo modelo do gráfico. */
+const t = totais('rede', 'sol'), puxou = Math.round(t.comprado * 30), mandou = Math.round(t.injetado * 30), abateu = Math.min(puxou, mandou), saldo = mandou - abateu;
+const grupos = [
+  { nome: 'O sol diminui', linhas: [
+    { nome: 'Energia que veio da rua', kwh: `${puxou} kWh`, nota: 'É o que a casa puxou, quase tudo à noite. O que você usa com o sol alto sai direto do telhado, não passa pelo medidor e nem aparece na conta.' },
+    { nome: 'Energia compensada', kwh: `−${abateu} kWh`, nota: `De dia, a casa de exemplo mandou ${mandou} kWh para a rua. Eles voltam aqui para abater o que ela puxou de noite.` },
+  ] },
+  { nome: 'Continua vindo', linhas: [
+    { nome: 'Uso da rede, parte do Fio\u00a0B', kwh: `sobre ${abateu} kWh`, nota: 'É a cobrança pelo caminho que a energia fez até a rua e de volta. Incide sobre os kWh compensados de quem pediu a ligação depois de 7 de janeiro de 2023. A parcela é de 60% em 2026, 75% em 2027 e 90% em 2028.' },
+    { nome: 'Custo de disponibilidade', kwh: 'piso de 30 kWh', valor: 'só se for maior', nota: 'É o piso da conta: o valor de 30 kWh na ligação monofásica, 50 na bifásica, 100 na trifásica. Ele não se soma à energia e ao uso da rede. A distribuidora compara e cobra o que for maior.' },
+    { nome: 'Iluminação pública', kwh: '', nota: 'É a luz dos postes. Quem define a regra é o município. Em Fortaleza, ela varia por faixa de consumo.' },
+  ] },
+];
+/* Guilhochê do cabeçalho: linhas finas, como em papel de conta */
+let ondas = '';
+for (let k = 0; k < 17; k++) { let d = ''; for (let x = 0; x <= 800; x += 10) { const y = 60 + (k - 8) * (3 + 3.6 * Math.sin(x / 118 + 0.6)) + 22 * Math.sin(x / 96) + 8 * Math.sin(x / 41 + k * 0.16); d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1); } ondas += d; }
+/* Código de barras de mentira: larguras fixas, não codifica nada */
+let barras = '', bx = 0; for (let i = 0; i < 74; i++) { const l = [2, 5, 2, 3, 2, 6, 3][(i * 5 + (i % 4)) % 7]; barras += `M${bx} 0h${l}v52h-${l}z`; bx += l + [3, 2, 4, 2, 5][(i * 3) % 5]; }
+---
+<section id="conta" class="conta">
+  <div class="abre">
+    <h2>Sua conta de luz</h2>
+    <p>Com o sol ela diminui, mas não zera. Toque em uma linha para ver o porquê.</p>
+  </div>
+  <div class="folha">
+    <div class="topo">
+      <svg viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true"><path d={ondas} /></svg>
+      <p class="titulo">Conta ilustrativa</p>
+      <p>Casa de exemplo, sem bateria, 30 dias de sol. Ligação monofásica.</p>
+    </div>
+    {grupos.map((g, a) => (
+      <div class={`grupo g${a}`}>
+        <h3>{g.nome}</h3>
+        <ul>
+          {g.linhas.map((l, b) => (
+            <li><details name="linha-da-conta" open={a === 0 && b === 0}>
+              <summary><span class="nome">{l.nome}</span><span class="kwh">{l.kwh}</span>{l.valor ? <span class="valor">{l.valor}</span> : <span class="valor" aria-hidden="true">R$ <i></i></span>}</summary>
+              <p class="nota">{l.nota}</p>
+            </details></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <div class="canhoto">
+      <details name="linha-da-conta">
+        <summary><span class="nome">Saldo de créditos</span><span class="kwh grande">{saldo} kWh</span></summary>
+        <p class="nota">Foi o que sobrou depois de abater. Fica anotado em kWh e vale por 60 meses, com os mais antigos saindo primeiro. Passou disso, expira.</p>
+      </details>
+      <svg class="codigo" viewBox={`0 0 ${bx} 52`} preserveAspectRatio="none" aria-hidden="true"><path d={barras} /></svg>
+      <p class="aviso">Os reais estão riscados de propósito: dependem da sua tarifa e do seu consumo.</p>
+    </div>
+  </div>
+</section>
+<style>
+  .conta { --papel: color-mix(in srgb, var(--luz) 60%, var(--pagina)); --risco: color-mix(in srgb, var(--texto) 55%, transparent);
+    background: var(--campo); padding: clamp(3.5rem, 8vw, 7rem) var(--margem) clamp(4rem, 8vw, 7rem); }
+  :global([data-tom='escuro']) .conta { --papel: color-mix(in srgb, var(--luz) 34%, var(--pagina)); }
+  .abre p { margin: 1.1rem 0 0; font-size: 1.1875rem; max-width: 34ch; }
+  .folha { margin-top: 2.5rem; background: var(--papel); }
+  .topo { padding: 0 1.25rem 1.25rem; border-bottom: 1px solid var(--risco); }
+  .topo svg { display: block; width: calc(100% + 2.5rem); height: 5.5rem; margin: 0 -1.25rem; }
+  .topo path { fill: none; stroke: var(--sombra); stroke-width: .8; opacity: .75; vector-effect: non-scaling-stroke; }
+  .topo p { margin: .35rem 0 0; }
+  .topo .titulo { margin: 0; font: 400 clamp(2rem, 4.4vw, 3.4rem)/1 var(--titulo); }
+  .grupo { padding: 1.5rem 1.25rem .5rem; }
+  .grupo ul { list-style: none; margin: .75rem 0 0; padding: 0; }
+  li { border-top: 1px solid var(--risco); }
+  summary { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; align-items: baseline; padding: .8rem 0; min-height: 44px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .nome { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: var(--risco); }
+  summary:hover .nome, details[open] .nome { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+  .kwh { grid-column: 1; font-variant-numeric: tabular-nums; }
+  .valor { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: flex; gap: .4rem; align-items: center; }
+  .valor i { display: block; width: 4.2rem; height: 1.15rem; background: repeating-linear-gradient(115deg, var(--texto) 0 1.5px, transparent 1.5px 5px); opacity: .7; }
+  .nota { margin: 0 0 1rem; padding: .9rem 1rem 1rem; background: var(--acao); color: var(--texto-acao); }
+  .canhoto { margin-top: 1rem; padding: 1rem 1.25rem 1.5rem; border-top: 2px dashed var(--risco); }
+  .grande { font: 400 clamp(2.4rem, 5vw, 3.6rem)/1 var(--titulo); }
+  .codigo { display: block; width: 100%; height: 3.25rem; margin-top: .75rem; }
+  .codigo path { fill: var(--texto); }
+  .aviso { margin: .9rem 0 0; }
+
+  @media (min-width: 1000px) {
+    .conta { display: grid; grid-template-columns: minmax(0, 21fr) minmax(0, 45fr) minmax(0, 27fr); column-gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+    .abre h2 { font-size: clamp(4.4rem, 7.4vw, 8rem); }
+    .folha { margin: 0; grid-column: 2; position: relative; }
+    .topo, .grupo, .canhoto { padding-left: 2rem; padding-right: 2rem; }
+    .topo svg { width: calc(100% + 4rem); margin: 0 -2rem; height: 6.5rem; }
+    summary { grid-template-columns: 1fr 8.5rem 7rem; padding: 1rem 0; align-items: center; }
+    .kwh { grid-column: 2; } .valor { grid-column: 3; grid-row: 1; justify-content: flex-end; }
+    .canhoto summary { grid-template-columns: 1fr auto; }
+    li, .canhoto { position: relative; }
+    /* a nota sai do papel e vai para a margem, na altura da linha */
+    .nota { position: absolute; top: 0; left: calc(100% + 2rem); width: calc((100vw - 2 * var(--margem)) * .27); margin: 0 0 0 clamp(1.4rem, 2.6vw, 2.4rem); padding: 1.1rem 1.25rem 1.25rem; font-size: 1.125rem; }
+    .canhoto .nota { left: 100%; top: 1rem; }
+    details[open] > summary::after { content: ''; position: absolute; left: 100%; top: 1.75rem; width: calc(2rem + clamp(1.4rem, 2.6vw, 2.4rem)); border-top: 2px solid var(--acao); }
+    .canhoto details[open] > summary::after { width: clamp(1.4rem, 2.6vw, 2.4rem); top: 4.1rem; }
+  }
+</style>

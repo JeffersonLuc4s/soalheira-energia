@@ -1,0 +1,315 @@
+---
+import { estado } from '../lib/energia.js';
+import { frases } from '../scripts/kit.js';
+
+/* O desenho nasce de medidas em metros. P() projeta (x para a direita, y para o fundo, z para cima). */
+const S = 172, az = (20 * Math.PI) / 180, el = (28 * Math.PI) / 180, OX = 208, OY = 1108;
+const n = (v) => Math.round(v * 10) / 10;
+const P = (x, y, z) => [
+  n(OX + S * (x * Math.cos(az) + y * Math.sin(az))),
+  n(OY - S * (z * Math.cos(el) + (y * Math.cos(az) - x * Math.sin(az)) * Math.sin(el))),
+];
+const poli = (pts) => 'M' + pts.map((p) => p.join(' ')).join('L') + 'Z';
+const linha = (pts) => 'M' + pts.map((p) => p.join(' ')).join('L');
+
+/* Telhado: beiral em y=-0,45, cumeeira em v=VT */
+const te = (24 * Math.PI) / 180, BEI = -0.45, ZE = 2.12, VT = 2.75, XE = -1.7, XD = 5.45;
+const R = (x, v, h = 0) => P(x, BEI + v * Math.cos(te) - h * Math.sin(te), ZE + v * Math.sin(te) + h * Math.cos(te));
+const yz = (v, h = 0) => [BEI + v * Math.cos(te) - h * Math.sin(te), ZE + v * Math.sin(te) + h * Math.cos(te)];
+
+/* Telha colonial: uma canaleta a cada 21 cm, fiadas a cada 39 cm */
+const PT = 0.217, cols = Math.round((XD - XE) / PT);
+let canal = '', nervura = '', fiada = '', beiral = '';
+for (let i = 0; i < cols; i++) {
+  const x = XE + i * PT;
+  canal += poli([R(x + PT * 0.56, 0), R(x + PT * 0.56, VT), R(x + PT, VT), R(x + PT, 0)]);
+  nervura += linha([R(x + PT * 0.56, 0), R(x + PT * 0.56, VT)]) + linha([R(x + PT, 0), R(x + PT, VT)]);
+  const a = R(x, 0), b = R(x + PT * 0.56, 0), c = R(x + PT, 0), t = R(x + PT * 0.28, 0, 0.11);
+  beiral += `M${a.join(' ')}Q${n(t[0])} ${n(t[1])} ${b.join(' ')}Z`;
+}
+for (let v = 0.4; v < VT; v += 0.39) for (let i = 0; i < cols; i++) {
+  const x = XE + i * PT, a = R(x, v), b = R(x + PT * 0.56, v), t = R(x + PT * 0.28, v - 0.11), c = R(x + PT, v), u = R(x + PT * 0.78, v + 0.06);
+  fiada += `M${a.join(' ')}Q${t.join(' ')} ${b.join(' ')}Q${u.join(' ')} ${c.join(' ')}`;
+}
+
+/* Painel deitado: 2,28 m x 1,13 m, 24 x 6 meias células */
+const PL = 2.28, PA = 1.13, MO = 0.035;
+const placa = (x, v, h, l = PL, a = PA) => poli([R(x, v, h), R(x + l, v, h), R(x + l, v + a, h), R(x, v + a, h)]);
+const bordaFrente = (x, v, h, e, l = PL) => poli([R(x, v, h), R(x + l, v, h), R(x + l, v, h - e), R(x, v, h - e)]);
+const bordaLado = (x, v, h, e, l = PL, a = PA) => poli([R(x + l, v, h), R(x + l, v + a, h), R(x + l, v + a, h - e), R(x + l, v, h - e)]);
+const celulas = (x, v, h) => {
+  let c = '', b = ''; const m = 0.045, g = 0.012, meio = 0.03;
+  const cw = (PL - 2 * m - meio) / 24, ch = (PA - 2 * m) / 6;
+  for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) {
+    const X = x + m + i * cw + (i > 11 ? meio : 0), V = v + m + j * ch;
+    c += poli([R(X, V, h), R(X + cw - g, V, h), R(X + cw - g, V + ch - g, h), R(X, V + ch - g, h)]);
+  }
+  for (let j = 0; j < 6; j++) for (const k of [0.3, 0.68]) { const V = v + m + (j + k) * ch; b += linha([R(x + m, V, h), R(x + PL - m, V, h)]); }
+  return { c, b };
+};
+const reflexo = (x, v, h, a, b, l = PL, al = PA) => poli([R(x + l * a, v, h), R(x + l * b, v, h), R(x + l * (b + 0.13), v + al, h), R(x + l * (a + 0.13), v + al, h)]);
+
+const inst = { x: 0.02, v: [0.32, 1.5] };                       // dois já montados
+const ex = { x: 2.66, v: 0.95 };                                // o que abre em camadas
+const H = { trilho: 0.36, moldura: 1.3, celula: 2.25, vidro: 3.12 };
+const montados = inst.v.map((v) => ({ v, cel: celulas(inst.x, v, 0.2) }));
+const cel = celulas(ex.x, ex.v, H.celula);
+const trilhos = (x, l, vs, h) => vs.map((v) => ({
+  topo: poli([R(x, v, h), R(x + l, v, h), R(x + l, v + 0.06, h), R(x, v + 0.06, h)]),
+  frente: poli([R(x, v, h), R(x + l, v, h), R(x + l, v, h - 0.07), R(x, v, h - 0.07)]),
+  ponta: poli([R(x + l, v, h), R(x + l, v + 0.06, h), R(x + l, v + 0.06, h - 0.07), R(x + l, v, h - 0.07)]),
+  ganchos: [0.12, 0.5, 0.88].map((k) => linha([R(x + l * k, v, h - 0.03), R(x + l * k, v - 0.1, h - 0.03), R(x + l * k, v - 0.1, 0.03), R(x + l * k, v + 0.16, 0.02)])).join(''),
+}));
+const tEx = trilhos(ex.x - 0.12, PL + 0.24, [ex.v + 0.22, ex.v + 0.82], H.trilho);
+const tIn = trilhos(inst.x - 0.1, PL + 0.2, inst.v.flatMap((v) => [v + 0.22, v + 0.82]), 0.15);
+const cantos = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => linha([R(ex.x + PL * i, ex.v + PA * j, H.vidro), R(ex.x + PL * i, ex.v + PA * j, H.trilho)])).join('');
+const vazada = (x, v, h) => placa(x, v, h) + poli([R(x + MO, v + MO, h), R(x + MO, v + PA - MO, h), R(x + PL - MO, v + PA - MO, h), R(x + PL - MO, v + MO, h)]);
+/* Parede de dentro da moldura (a do fundo e a da esquerda aparecem) */
+const dentro = poli([R(ex.x + MO, ex.v + PA - MO, H.moldura), R(ex.x + PL - MO, ex.v + PA - MO, H.moldura), R(ex.x + PL - MO, ex.v + PA - MO, H.moldura - 0.07), R(ex.x + MO, ex.v + PA - MO, H.moldura - 0.07)]);
+const rot = [
+  ['Vidro', R(ex.x + PL, ex.v + 0.5, H.vidro)], ['Células', R(ex.x + PL, ex.v + 0.5, H.celula)],
+  ['Moldura', R(ex.x + PL, ex.v + 0.5, H.moldura)], ['Trilho', R(ex.x + PL + 0.12, ex.v + 0.25, H.trilho)],
+];
+
+/* Casa */
+const W = 5.15, YF = BEI + VT * Math.cos(te), F = (x, z, y = 0) => P(x, y, z), L = (y, z) => P(W, y, z);
+const ret = (x, z, l, a, y = 0) => poli([F(x, z, y), F(x + l, z, y), F(x + l, z + a, y), F(x, z + a, y)]);
+const lado = (x, z, a, y0, y1) => poli([P(x, y0, z), P(x, y1, z), P(x, y1, z + a), P(x, y0, z + a)]);
+const tampa = (x, z, l, y0, y1) => poli([P(x, y0, z), P(x + l, y0, z), P(x + l, y1, z), P(x, y1, z)]);
+const zT = (y) => ZE + (y - BEI) * Math.tan(te) - 0.12; // a casa é cortada na cumeeira
+const oitao = poli([L(0, 0), L(YF, 0), L(YF, zT(YF)), L(0, zT(0))]);
+const vao = poli([L(0.16, 0.08), L(YF - 0.16, 0.08), L(YF - 0.16, zT(YF - 0.16) - 0.06), L(0.16, zT(0.16) - 0.06)]);
+const espessura = poli([P(XD, ...yz(0)), P(XD, ...yz(VT)), P(XD, ...yz(VT, -0.12)), P(XD, ...yz(0, -0.12))]);
+let hach = ''; for (let z = 0.06; z < zT(0) - 0.05; z += 0.11) hach += linha([L(0, z), L(0.16, z + 0.09)]) + linha([L(YF - 0.16, z), L(YF, z + 0.09)]);
+const rede = (() => { const a = L(0.2, 1.62), b = L(YF - 0.18, 1.62), c = L(1.1, 0.3), d = L(1.1, 0.72);
+  let fios = ''; for (let k = 0; k <= 5; k++) { const m = L(1.1, 0.3 + 0.42 * (k / 5)); fios += `M${a.join(' ')}Q${m.join(' ')} ${b.join(' ')}`; }
+  return { pano: `M${a.join(' ')}Q${c.join(' ')} ${b.join(' ')}Q${d.join(' ')} ${a.join(' ')}Z`, fios }; })();
+const caixa = (x, z, l, a, p) => ({ frente: ret(x, z, l, a, -p), lado: lado(x + l, z, a, -p, 0), topo: tampa(x, z + a, l, -p, 0) });
+const IX = 2.42, IZ = 0.9, BX = 1.12, QX = 3.92;
+const inv = caixa(IX, IZ, 0.74, 0.82, 0.2), bat = caixa(BX, 0, 0.92, 1.4, 0.3), qua = caixa(QX, 1, 0.5, 0.62, 0.1);
+let disj = ''; for (let k = 0; k < 5; k++) disj += ret(QX + 0.075 + k * 0.072, 1.3, 0.05, 0.13, -0.1);
+let aletas = ''; for (let k = 1; k < 7; k++) aletas += linha([P(IX + 0.74, -0.2 + k * 0.03, IZ + 0.04), P(IX + 0.74, -0.2 + k * 0.03, IZ + 0.78)]);
+const barras = [0, 1, 2, 3, 4].map((k) => ret(BX + 0.13, 0.16 + k * 0.2, 0.66, 0.145, -0.3));
+/* Muro da rua com o medidor, mais perto de quem olha */
+const mx = 6.0, my = -0.55, ml = 1.75, ma = 1.62;
+const muro = { frente: ret(mx, 0, ml + 2, ma, my), topo: tampa(mx, ma, ml + 2, my, my + 0.16) };
+const med = { x: mx + 0.36, z: 0.42, l: 0.86, a: 0.98 };
+const cxM = { frente: ret(med.x, med.z, med.l, med.a, my - 0.12), lado: lado(med.x + med.l, med.z, med.a, my - 0.12, my), topo: tampa(med.x, med.z + med.a, med.l, my - 0.12, my) };
+const M = (x, z) => F(med.x + x, med.z + z, my - 0.12);
+const vidroM = ret(med.x + 0.1, med.z + 0.4, med.l - 0.2, 0.48, my - 0.12), visor = ret(med.x + 0.17, med.z + 0.47, med.l - 0.34, 0.34, my - 0.12);
+const setaCasa = poli([M(0.43 - 0.16, 0.7), M(0.43 - 0.02, 0.7), M(0.43 - 0.09, 0.54)]), setaRua = poli([M(0.43 + 0.03, 0.55), M(0.43 + 0.17, 0.55), M(0.43 + 0.1, 0.71)]);
+/* Fios: painel > inversor; inversor <> bateria; inversor > quadro; quadro > casa; quadro <> medidor <> rua */
+const fPainel = linha([R(2.2, 0.34, 0.1), R(2.74, 0, 0.12), F(2.79, 1.95), F(2.79, 1.6, -0.1)]);
+const fBat = linha([F(2.61, 1, -0.1), F(2.61, 0.55), F(1.95, 0.55)]);
+const fInv = linha([F(2.94, 1, -0.1), F(2.94, 0.55), F(3.55, 0.55), F(3.55, 1.3), F(4, 1.3)]);
+const fRede = linha([F(4.34, 1.1), F(4.34, 0.1), F(W, 0.1), P(W + 0.12, 0, 0), P(mx - 0.25, my, 0), F(mx, 0.14, my), F(med.x + 0.25, 0.14, my), F(med.x + 0.25, med.z + 0.05, my)]);
+const pRua = M(0.62, 0.98), topoR = P(mx + 1.6, 0.3, 4.4);
+const fRua = `M${pRua.join(' ')}L${n(pRua[0])} ${n(pRua[1] - 74)}Q${n(pRua[0] + 90)} ${n(pRua[1] - 120)} 1480 ${n(pRua[1] - 250)}`;
+const casaFio = linha([F(4.17, 1.5), F(4.17, 1.86), F(W, 1.86)]);
+const inicio = frases(estado(12), 'bateria');
+const itens = [
+  { k: 'painel', nome: 'Painel', texto: 'Transforma luz em eletricidade. Trabalha com claridade, não com calor: no nublado gera menos, à noite não gera nada.', caixa: '588 268 800 560' },
+  { k: 'inversor', nome: 'Inversor', texto: 'O painel produz corrente contínua e a tomada pede alternada. O inversor converte uma na outra. Ele também vigia a rede: se a rua apaga, para de mandar energia para lá.', caixa: '372 866 640 376' },
+  { k: 'bateria', nome: 'Bateria, se você quiser', texto: 'Guarda a sobra do dia para usar à noite. Com um circuito de reserva, segura o básico quando falta luz. Sem bateria o sistema comum também funciona: a sobra vai para a rua e vira crédito na conta.' },
+  { k: 'medidor', nome: 'Medidor', texto: 'Conta nos dois sentidos: o que a casa puxou da rua e o que mandou para ela. Quem troca o medidor é a distribuidora.', caixa: '1030 1082 410 236' },
+];
+---
+<section id="kit" class="kit" data-kit data-sol="sim" data-bat={inicio.bat} data-rede={inicio.rede} data-carga={inicio.carga} data-casa="sim" data-inv={inicio.inv}>
+  <svg class="fonte" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+    <g id="kit-cena">
+      {/* chão */}
+      <path class="chao" d={poli([[-20, F(-1.9, 0)[1] + 34], P(-1.9, 0.4, 0), P(W, 0.4, 0), P(W, YF, 0), P(12, YF, 0), [1480, 1700], [-20, 1700]])} />
+      {/* oitão em corte: dá para ver a sala */}
+      <path class="beira" d={espessura} />
+      <path class="corte" d={oitao} /><path class="l" d={hach} />
+      <path class="sala" d={vao} />
+      <path class="piso" d={poli([L(0.16, 0.08), L(YF - 0.16, 0.08), L(YF - 0.16, 0.3), L(0.16, 0.2)])} />
+      <path class="pano" d={rede.pano} /><path class="l" d={rede.fios} />
+      <path class="l" d={oitao + vao} />
+      {/* parede da frente */}
+      <path class="parede" d={poli([F(-1.9, 0), F(W, 0), F(W, 2.3), F(-1.9, 2.3)])} />
+      <path class="sombra-beiral" d={poli([F(-1.9, 2.3), F(W, 2.3), F(W, 1.9), F(-1.9, 1.9)])} />
+      <path class="rodape" d={poli([F(-1.9, 0), F(W, 0), F(W, 0.3), F(-1.9, 0.3)])} />
+      <path class="l" d={linha([F(-1.9, 0.3), F(W, 0.3), F(W, 0)]) + linha([F(W, 0.3), F(W, 2.2)])} />
+      <path class="janela" d={ret(-0.62, 0.92, 1.16, 0.88)} />
+      <path class="folha" d={ret(-1.02, 0.92, 0.4, 0.88) + ret(0.54, 0.92, 0.4, 0.88)} />
+      <path class="l" d={ret(-0.62, 0.92, 1.16, 0.88) + ret(-1.02, 0.92, 0.4, 0.88) + ret(0.54, 0.92, 0.4, 0.88) + linha([F(-0.04, 0.92), F(-0.04, 1.8)]) + Array.from({ length: 9 }, (_, k) => linha([F(-0.98, 1 + k * 0.09), F(-0.66, 1 + k * 0.09)]) + linha([F(0.58, 1 + k * 0.09), F(0.9, 1 + k * 0.09)])).join('')} />
+      {/* telhado */}
+      <path class="telha" d={poli([R(XE, 0), R(XD, 0), R(XD, VT), R(XE, VT)])} /><path class="canal" d={canal} />
+      <path class="telha" d={beiral} /><path class="l fina" d={nervura} /><path class="l" d={fiada + beiral} />
+      <path class="cumeeira" d={poli([R(XE, VT - 0.12, 0.03), R(XD, VT - 0.12, 0.03), R(XD, VT + 0.08, 0.1), R(XE, VT + 0.08, 0.1)])} /><path class="l" d={linha([R(XE, VT - 0.12, 0.03), R(XD, VT - 0.12, 0.03), R(XD, VT + 0.08, 0.1), R(XE, VT + 0.08, 0.1)])} />
+      {/* painéis montados */}
+      <path class="projetada" d={montados.map((m) => placa(inst.x + 0.1, m.v - 0.13, 0)).join('')} />
+      {tIn.map((t) => <><path class="aco-e" d={t.frente} /><path class="aco" d={t.topo} /><path class="l forte" d={t.ganchos} /></>)}
+      {montados.map((m) => <><path class="aco-e" d={bordaFrente(inst.x, m.v, 0.2, 0.05) + bordaLado(inst.x, m.v, 0.2, 0.05)} /><path class="aco" d={placa(inst.x, m.v, 0.2)} /><path class="cel" d={m.cel.c} /><path class="fio-cel" d={m.cel.b} /><path class="brilho" d={reflexo(inst.x, m.v, 0.2, 0.16, 0.4) + reflexo(inst.x, m.v, 0.2, 0.45, 0.5)} /><path class="l" d={placa(inst.x, m.v, 0.2)} /></>)}
+      {/* o painel aberto em camadas */}
+      <path class="projetada" d={placa(ex.x + 0.12, ex.v - 0.1, 0)} />
+      {tEx.map((t) => <><path class="l forte" d={t.ganchos} /><path class="aco-e" d={t.frente + t.ponta} /><path class="aco" d={t.topo} /><path class="l" d={t.topo + t.frente + t.ponta} /></>)}
+      <path class="guia" d={cantos} />
+      <path class="aco-e" d={dentro} /><path class="aco" fill-rule="evenodd" d={vazada(ex.x, ex.v, H.moldura)} /><path class="aco-e" d={bordaFrente(ex.x, ex.v, H.moldura, 0.09) + bordaLado(ex.x, ex.v, H.moldura, 0.09)} />
+      <path class="l" d={vazada(ex.x, ex.v, H.moldura) + bordaFrente(ex.x, ex.v, H.moldura, 0.09) + bordaLado(ex.x, ex.v, H.moldura, 0.09) + dentro} />
+      <path class="fundo" d={placa(ex.x, ex.v, H.celula)} /><path class="cel" d={cel.c} /><path class="fio-cel" d={cel.b} /><path class="l" d={placa(ex.x, ex.v, H.celula)} />
+      <path class="vidro" d={placa(ex.x, ex.v, H.vidro)} /><path class="brilho" d={reflexo(ex.x, ex.v, H.vidro, 0.12, 0.36) + reflexo(ex.x, ex.v, H.vidro, 0.42, 0.47)} /><path class="vidro-e" d={bordaFrente(ex.x, ex.v, H.vidro, 0.03) + bordaLado(ex.x, ex.v, H.vidro, 0.03)} /><path class="l" d={placa(ex.x, ex.v, H.vidro)} />
+      {rot.map(([t, [X, Y]]) => <><path class="chamada" d={`M${X} ${Y}H1222`} /><text class="nome" x="1232" y={Y + 5}>{t}</text></>)}
+      {/* fios da casa, atrás dos aparelhos */}
+      <path class="cano" d={fPainel + fInv + casaFio} /><path class="cano corpo" d={fBat} />
+      <path class="fluxo f-casa" d={casaFio} /><path class="fluxo f-sol" d={fPainel} /><path class="fluxo f-inv" d={fInv} /><path class="fluxo f-bat" d={fBat} />
+      <path class="muro" d={muro.frente} /><path class="muro-t" d={muro.topo} /><path class="l" d={muro.frente + muro.topo + linha([F(mx, 0.3, my), F(mx + ml + 2, 0.3, my)])} />
+      <path class="cano" d={fRede + fRua} /><path class="fluxo f-rede" d={fRede + fRua} />
+      <path class="equip-e" d={inv.lado} /><path class="l" d={aletas} /><path class="equip-t" d={inv.topo} /><path class="equip" d={inv.frente} />
+      <path class="tela" d={ret(IX + 0.12, IZ + 0.5, 0.36, 0.17, -0.2)} /><path class="led" d={ret(IX + 0.55, IZ + 0.56, 0.07, 0.05, -0.2)} />
+      <path class="l" d={inv.frente + inv.lado + inv.topo + linha([F(IX, IZ + 0.28, -0.2), F(IX + 0.74, IZ + 0.28, -0.2)]) + ret(IX + 0.12, IZ + 0.5, 0.36, 0.17, -0.2)} />
+      <path class="borne" d={[0.13, 0.25, 0.46, 0.58].map((x) => ret(IX + x, IZ - 0.07, 0.055, 0.07, -0.12)).join('')} />
+      {/* quadro de luz, onde o telhado, a bateria e a rua se encontram */}
+      <path class="equip-e" d={qua.lado} /><path class="equip-t" d={qua.topo} /><path class="equip" d={qua.frente} /><path class="tela" d={disj} />
+      <path class="l" d={qua.frente + qua.lado + qua.topo + ret(QX + 0.04, 1.24, 0.42, 0.25, -0.1) + linha([F(QX + 0.04, 1.12, -0.1), F(QX + 0.3, 1.12, -0.1)])} />
+      <text class="nome" x="800" y="1106">Quadro<tspan x="800" dy="1.1em">de luz</tspan></text>
+      <text class="nome so-recorte" x="566" y="1128">Inversor</text><text class="nome so-recorte" x="384" y="905">Bateria</text>
+      {/* bateria */}
+      <g class="corpo"><path class="equip-e" d={bat.lado} /><path class="equip-t" d={bat.topo} /><path class="equip" d={bat.frente} />
+        {barras.map((d, k) => <path class={`carga c${k + 1}`} d={d} />)}
+        <path class="l" d={barras.join('')} /></g><path class="contorno" d={bat.frente + bat.lado + bat.topo} />
+      {/* muro e medidor */}
+      <path class="equip-e" d={cxM.lado} /><path class="equip-t" d={cxM.topo} /><path class="equip" d={cxM.frente} /><path class="tela" d={vidroM} />
+      <path class="mostrador" d={visor} /><path class="seta casa" d={setaCasa} /><path class="seta rua-s" d={setaRua} />
+      <path class="l" d={cxM.frente + cxM.lado + cxM.topo + vidroM + linha([M(0.1, 0.3), M(0.76, 0.3)]) + linha([M(0.1, 0.22), M(0.6, 0.22)]) + linha([M(0.1, 0.14), M(0.68, 0.14)])} />
+    </g></defs></svg>
+
+  <div class="palco">
+    <svg class="inteira" viewBox="0 0 1440 1660" role="img" aria-label="Casa em corte com telhado de barro. Dois painéis montados e um terceiro aberto em camadas: vidro, células, moldura e trilho. Na parede, a bateria ligada ao inversor, e o inversor ligado ao quadro de luz. Do quadro sai o fio até o medidor, no muro da rua."><use href="#kit-cena" /></svg>
+    <div class="abre">
+      <h2>O que vai na sua casa</h2>
+      <p class="nota suave">Desenho simplificado e fora de escala. Ficaram de fora as proteções, que toda instalação tem.</p>
+    </div>
+    {itens.map((i) => (
+      <article class={`item ${i.k}`}>
+        {i.caixa && <svg class="recorte" viewBox={i.caixa} aria-hidden="true"><use href="#kit-cena" /></svg>}
+        <div class="fala">
+          <h3>{i.nome}</h3>
+          <p>{i.texto}</p>
+          <p class="agora" data-agora={i.k}>{inicio[i.k]}</p>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+<script>import { ligar } from '../scripts/kit.js'; ligar();</script>
+<style>
+  .kit { background: var(--pagina); overflow: hidden; --linha: color-mix(in srgb, var(--texto) 62%, transparent); }
+  .fonte { position: absolute; }
+  .palco { position: relative; }
+  .inteira { display: none; width: 100%; height: auto; }
+  .abre { padding: clamp(3rem, 9vw, 5rem) var(--margem) 0; }
+  .nota { margin: 1rem 0 0; max-width: 34ch; }
+  .recorte { display: block; width: 100%; height: auto; }
+  .item.painel .recorte { margin-top: 1rem; }
+  .fala { padding: 1rem var(--margem) 1.9rem; background: var(--pagina); }
+  .item.bateria .fala { padding-top: 0; }
+  .fala p { margin: .5rem 0 0; }
+  .agora { font-weight: 650; }
+
+  path { vector-effect: non-scaling-stroke; }
+  .l { fill: none; stroke: var(--linha); stroke-width: 1; stroke-linejoin: round; }
+  .fina { stroke-width: .6; }
+  .forte { stroke-width: 2.5; stroke: color-mix(in srgb, var(--texto) 80%, var(--luz)); }
+  .chao { fill: var(--campo); }
+  .telha { fill: color-mix(in srgb, #c9553a 74%, var(--luz)); }
+  .canal { fill: color-mix(in srgb, #a63c31 62%, var(--sombra)); }
+  .cumeeira { fill: color-mix(in srgb, #c9553a 55%, var(--luz)); }
+  .beira { fill: color-mix(in srgb, #7a3a34 60%, var(--sombra)); }
+  .projetada { fill: color-mix(in srgb, #4a1f38 55%, var(--sombra)); opacity: .62; }
+  .aco { fill: color-mix(in srgb, #dfe5ec 60%, var(--luz)); }
+  .aco-e { fill: color-mix(in srgb, #8d98a8 60%, var(--sombra)); }
+  .cel { fill: color-mix(in srgb, #142a63 82%, var(--sombra)); }
+  .fio-cel { fill: none; stroke: var(--luz); stroke-width: .5; opacity: .55; }
+  .fundo { fill: color-mix(in srgb, #ffffff 55%, var(--luz)); }
+  .brilho { fill: var(--luz); opacity: .26; }
+  .vidro { fill: color-mix(in srgb, #bfe2ea 45%, var(--luz)); opacity: .5; }
+  .vidro-e { fill: color-mix(in srgb, #4f9aa6 60%, var(--sombra)); }
+  .guia { fill: none; stroke: var(--texto); stroke-width: 1; stroke-dasharray: 2 5; opacity: .7; }
+  .chamada { fill: none; stroke: var(--texto); stroke-width: 1; }
+  .nome { font: 550 var(--rotulo, 16px) var(--corpo); fill: var(--texto); }
+  .parede { fill: color-mix(in srgb, var(--luz) 62%, var(--pagina)); }
+  .sombra-beiral { fill: color-mix(in srgb, var(--sombra) 42%, var(--pagina)); }
+  .rodape { fill: color-mix(in srgb, var(--sombra) 60%, var(--luz)); }
+  .corte { fill: color-mix(in srgb, var(--sombra) 45%, var(--campo)); }
+  .sala { fill: var(--dentro); }
+  .piso { fill: var(--taco); }
+  .pano { fill: color-mix(in srgb, #d8443a 72%, var(--luz)); }
+  .janela { fill: var(--vidraca); }
+  .folha { fill: color-mix(in srgb, #2f7f86 65%, var(--luz)); }
+  .equip { fill: color-mix(in srgb, #f4f6f8 58%, var(--luz)); }
+  .equip-t { fill: var(--luz); }
+  .equip-e { fill: color-mix(in srgb, #9aa6b6 55%, var(--sombra)); }
+  .tela { fill: color-mix(in srgb, #142a63 70%, var(--sombra)); }
+  .mostrador { fill: color-mix(in srgb, #c9dccb 65%, var(--luz)); }
+  .led { fill: #ffc233; }
+  .borne { fill: #232038; }
+  .muro { fill: color-mix(in srgb, var(--luz) 60%, var(--campo)); }
+  .muro-t { fill: var(--luz); }
+  .contorno { fill: none; stroke: var(--texto); stroke-width: 1.4; stroke-dasharray: 7 4; }
+  .cano { fill: none; stroke: var(--cabo); stroke-width: 5; stroke-linejoin: round; }
+  .fluxo { fill: none; stroke: #ffc233; stroke-width: 2.5; stroke-dasharray: 9 8; stroke-linejoin: round; }
+  .seta { fill: #232038; }
+
+  /* O desenho entra por <use>: só variável herdada chega lá dentro */
+  .kit { --cabo: #232038; --v-casa: 1; --v-inv: 1; --v-sol: 0; --v-bat: 0; --v-rede: 1; --d-bat: normal; --d-rede: normal; --s-casa: .22; --s-rua: .22; --vazia: color-mix(in srgb, #9aa6b6 40%, var(--luz)); --cheia: #ffb81c;
+    --k1: var(--vazia); --k2: var(--vazia); --k3: var(--vazia); --k4: var(--vazia); --k5: var(--vazia); --vidraca: color-mix(in srgb, var(--sombra) 80%, #1c1838); --dentro: color-mix(in srgb, var(--sombra) 72%, var(--luz)); --taco: color-mix(in srgb, var(--sombra) 82%, #7a3a34); --op-bat: 1; }
+  .kit[data-inv='nao'] { --v-inv: 0; }
+  .kit[data-sol='sim'] { --v-sol: 1; }
+  .kit[data-bat='enche'] { --v-bat: 1; }
+  .kit[data-bat='solta'] { --v-bat: 1; --d-bat: reverse; }
+  .kit[data-rede='parada'] { --v-rede: 0; }
+  .kit[data-rede='manda'] { --s-rua: 1; }
+  .kit[data-rede='puxa'] { --d-rede: reverse; --s-casa: 1; }
+  .kit[data-bat='fora'] { --op-bat: 0; }
+  .kit[data-carga='1'] { --k5: var(--cheia); }
+  .kit[data-carga='2'] { --k5: var(--cheia); --k4: var(--cheia); }
+  .kit[data-carga='3'] { --k5: var(--cheia); --k4: var(--cheia); --k3: var(--cheia); }
+  .kit[data-carga='4'] { --k5: var(--cheia); --k4: var(--cheia); --k3: var(--cheia); --k2: var(--cheia); }
+  .kit[data-carga='5'] { --k5: var(--cheia); --k4: var(--cheia); --k3: var(--cheia); --k2: var(--cheia); --k1: var(--cheia); }
+  :global([data-tom='escuro']) .kit { --cabo: #a3abda; --vidraca: #ffc95c; --dentro: #ffc95c; --taco: #c98a3c; }
+  .kit[data-casa='nao'] { --v-casa: 0; --vidraca: color-mix(in srgb, var(--sombra) 80%, #1c1838); --dentro: color-mix(in srgb, var(--sombra) 72%, var(--luz)); --taco: color-mix(in srgb, var(--sombra) 82%, #7a3a34); }
+  .c1 { fill: var(--k5); } .c2 { fill: var(--k4); } .c3 { fill: var(--k3); } .c4 { fill: var(--k2); } .c5 { fill: var(--k1); }
+  #kit[data-vista] { --anda: running; }
+  .f-inv { opacity: var(--v-inv); animation: corre 1s linear infinite var(--anda, paused); }
+  .so-recorte { opacity: var(--so-recorte, 0); }
+  .corpo { opacity: var(--op-bat); }
+  .f-casa { opacity: var(--v-casa); animation: corre 1s linear infinite var(--anda, paused); }
+  .f-sol { opacity: var(--v-sol); animation: corre 1s linear infinite var(--anda, paused); }
+  .f-bat { opacity: var(--v-bat); animation: corre 1s linear infinite var(--anda, paused) var(--d-bat); }
+  .f-rede { opacity: var(--v-rede); animation: corre 1s linear infinite var(--anda, paused) var(--d-rede); }
+  .casa { opacity: var(--s-casa); } .rua-s { opacity: var(--s-rua); }
+  @keyframes corre { to { stroke-dashoffset: -17; } }
+
+  @media (min-width: 640px) and (max-width: 1099px) {
+    .palco { display: grid; grid-template-columns: 1fr 1fr; }
+    .abre, .item.painel, .item.medidor { grid-column: 1 / -1; }
+    .item { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+    .item.inversor, .item.bateria { display: contents; }
+    .inversor .recorte { grid-column: 1; grid-row: 3 / span 2; align-self: center; }
+    .inversor .fala { grid-area: 3 / 2; } .bateria .fala { grid-area: 4 / 2; }
+    .item.painel { grid-template-columns: 1.5fr 1fr; }
+    .fala { padding-left: 1.5rem; background: none; }
+  }
+  .recorte { --rotulo: 32px; }
+  .inversor .recorte { --rotulo: 25px; --so-recorte: 1; }
+  @media (min-width: 640px) and (max-width: 1099px) { .recorte { --rotulo: 28px; } .inversor .recorte { --rotulo: 25px; } }
+  @media (min-width: 1100px) {
+    .palco::after { content: ''; display: block; height: 5.5rem; background: var(--campo); }
+    .inteira { display: block; --rotulo: 19px; }
+    .recorte { display: none; }
+    .abre { position: absolute; inset: 0 auto auto 0; padding-top: 4.4vw; }
+    .abre h2 { max-width: 10ch; font-size: clamp(5rem, 7.4vw, 9rem); }
+    .nota { max-width: 24vw; }
+    .fala { padding: 0; background: none; }
+    .item { position: absolute; }
+    .item p { font-size: clamp(1rem, 1.18vw, 1.25rem); }
+    .painel { top: 4.6vw; left: 77vw; width: 19vw; }
+    .bateria { top: 83.6vw; left: 26vw; width: 21.5vw; }
+    .item.bateria .fala { padding: 0; }
+    .inversor { top: 90vw; left: 51vw; width: 19.5vw; }
+    .medidor { top: 97.5vw; left: 74vw; width: 21.5vw; }
+  }
+  @media (min-width: 1400px) { .palco::after { display: none; } .inteira { --rotulo: 16px; } }
+</style>

@@ -1,0 +1,37 @@
+---
+import Marca from './Marca.astro';
+const nav = [['Um dia na casa', '#um-dia'], ['O que vai na sua casa', '#kit'], ['Conta de luz', '#conta'], ['Da visita ao primeiro dia', '#instalacao'], ['Dúvidas', '#duvidas'], ['Pedir visita', '#visita']];
+---
+<footer id="rodape">
+  <div class="alto">
+    <div>
+      <p class="marca"><Marca /><span>Soalheira Energia</span></p>
+      <p>Energia solar para casas de Fortaleza e região.</p>
+    </div>
+    <dl>
+      <div><dt>Responsável técnico</dt><dd>Aqui entram o nome e o número de registro no CREA ou no CFT.</dd></div>
+      <div><dt>CNPJ</dt><dd>Aqui entra o número da empresa.</dd></div>
+      <div><dt>Endereço</dt><dd>Aqui entram a rua, o bairro e o horário de atendimento.</dd></div>
+    </dl>
+    <nav aria-label="Rodapé"><ul>{nav.map(([t, h]) => <li><a href={h}>{t}</a></li>)}</ul></nav>
+  </div>
+  <p class="demo">Site de demonstração criado pela <a href="https://www.instagram.com/bluefoxia/" rel="noopener noreferrer">BlueFox IA</a>. A empresa é fictícia.</p>
+</footer>
+
+<style>
+  footer { background: var(--chao); color: var(--chao-texto); padding: clamp(5.25rem, 9vw, 8rem) var(--margem) calc(var(--barra) + 2.5rem) }
+  footer :focus-visible { outline-color: var(--chao-texto) }
+  .alto { display: grid; gap: 2.25rem }
+  p { margin: 0 }
+  .marca { display: flex; align-items: center; gap: .6rem; margin-bottom: .8rem; font: 400 2.25rem/1 var(--titulo) }
+  dl { display: grid; gap: 1.25rem; margin: 0; max-width: 28rem; align-content: start }
+  dt { font-weight: 700 }
+  dd { margin: 0 }
+  ul { margin: 0; padding: 0; list-style: none }
+  a { color: inherit; text-underline-offset: .3em }
+  nav a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none }
+  nav a:hover { text-decoration: underline }
+  .demo { margin-top: 2.5rem }
+  .demo a { display: inline-block; padding-block: .6rem; font-weight: 700 }
+  @media (min-width: 900px) { .alto { grid-template-columns: 5fr 5fr 3fr; gap: 4rem } nav { margin-top: -.6rem } }
+</style>

@@ -1,0 +1,61 @@
+---
+import '../styles/global.css';
+import Topo from '../components/Topo.astro';
+import Abertura from '../components/Abertura.astro';
+import BarraSol from '../components/BarraSol.astro';
+import Corte from '../components/Corte.astro';
+import Montador from '../components/Montador.astro';
+import Rodape from '../components/Rodape.astro';
+// As partes dos outros donos entram sozinhas quando o arquivo aparece na pasta.
+const partes = import.meta.glob('../components/{Cena,UmDia,Kit,Conta,Instalacao,Duvidas}.astro', { eager: true });
+const parte = (n) => partes[`../components/${n}.astro`]?.default;
+const Cena = parte('Cena');
+const meio = [['UmDia', 'um-dia', 'Um dia na casa'], ['Kit', 'kit', 'O que vai na sua casa'], ['Conta', 'conta', 'Sua conta de luz'], ['Instalacao', 'instalacao', 'Da visita ao primeiro dia de sol']].map(([n, id, t]) => ({ C: parte(n), id, t }));
+const Duvidas = parte('Duvidas');
+const titulo = 'Soalheira Energia, energia solar em Fortaleza';
+const desc = 'Arraste o sol e veja como a energia solar funciona numa casa de Fortaleza, de manhã à madrugada: telhado, bateria, rua e conta de luz. Site de demonstração, empresa fictícia.';
+---
+<!doctype html>
+<html lang="pt-BR" data-periodo="meiodia" data-vez="meiodia" data-tom="claro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{titulo}</title>
+    <meta name="description" content={desc} />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#1d2f8c" />
+    <script is:inline src="./hora.js"></script>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./fontes/titulo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./fontes/texto.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:image" content="./og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Uma casa com painéis no telhado no fim da tarde e a frase: Bateria cheia. O sol já pode ir." />
+  </head>
+  <body>
+    <a class="pular" href="#um-dia">Pular para o conteúdo</a>
+    <Topo />
+    <main>
+      <Abertura Cena={Cena} />
+      <Corte id="a" cor="pagina" />
+      {meio.map(({ C, id, t }) => C ? <C /> : <section id={id} class="falta-parte"><h2>{t}</h2></section>)}
+      <Corte id="b" cor="campo" />
+      <Montador />
+      {Duvidas ? <Duvidas /> : <section id="duvidas" class="falta-parte"><h2>Dúvidas</h2></section>}
+    </main>
+    <Corte id="c" cor="chao" />
+    <Rodape />
+    <BarraSol />
+  </body>
+</html>
+
+<style>
+  .pular { position: absolute; z-index: 40; left: 1rem; top: -6rem; padding: .8rem 1rem; background: var(--acao); color: var(--texto-acao); font-weight: 600 }
+  .pular:focus { top: 1rem }
+  .falta-parte { min-height: 26rem; padding: 2rem var(--margem) }
+</style>

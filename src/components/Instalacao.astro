@@ -1,0 +1,186 @@
+---
+/* Um telhado só, visto de frente, com a obra avançando da esquerda para a direita. 100 unidades = 1 m, água do telhado encurtada. */
+const V = [0, 270, 495, 720, 960, 1185], CU = 52, BE = 280, CH = 440;
+const q = (x, y, l, a) => `M${x} ${y}h${l}v${a}h${-l}z`;
+let canal = '', nerv = '', fiada = '', beira = '';
+for (let x = -4; x < 1440; x += 21) {
+  canal += q(x + 12, CU, 9, BE - CU); nerv += `M${x + 12} ${CU}V${BE}M${x + 21} ${CU}V${BE}`;
+  beira += `M${x} ${BE}q6 -8 12 0z`;
+  for (let y = CU + 38; y < BE; y += 38) fiada += `M${x} ${y}q6 9 12 0q4.5 -5 9 0`;
+}
+const PW = 86, PH = 150, PY = 104;
+const px = (b) => [V[b] + 26, V[b] + 26 + PW + 6];
+const cel = (x, y) => { let d = ''; const l = (PW - 8) / 6, a = (PH - 11) / 24; for (let i = 0; i < 6; i++) for (let j = 0; j < 24; j++) d += q(+(x + 4 + i * l).toFixed(1), +(y + 4 + j * a + (j > 11 ? 3 : 0)).toFixed(1), +(l - 1).toFixed(1), +(a - 1).toFixed(1)); return d; };
+const trilho = (b) => [PY + 32, PY + 112].map((y) => q(V[b] + 14, y, PW * 2 + 30, 7)).join('');
+const ganchos = (b) => [30, 88, 150, 200].flatMap((x) => [PY + 32, PY + 112].map((y) => `M${V[b] + x} ${y + 7}v9h-4v-22`)).join('');
+const montados = [px(3)[0], ...px(4), ...px(5)];
+let ticks = ''; for (let y = 78; y < 258; y += 9) ticks += `M176 ${y}h${(y - 78) % 45 ? 5 : 9}`;
+/* Os quatro painéis em série por baixo, até o inversor; dali para o quadro e o medidor */
+const fSol = `${px(5)[1] + 40} 250V267H${V[4] + 60}V330M${px(5)[0] + 40} 250V267M${px(4)[1] + 40} 250V267M${V[4] + 60} 250V267`;
+const fCasa = `${V[4] + 60} 398V411H${V[4] + 150}V380M${V[4] + 164} 380V411H${V[5] + 125}`;
+const passos = [
+  ['Visita', 'Olhamos as telhas, a madeira, o quadro de luz e a sombra de árvore e prédio.', 'separar as últimas contas de luz.'],
+  ['Projeto', 'Marcamos onde cada painel vai ficar. Um responsável técnico registrado no CREA ou no CFT assina.', 'contar o que vai mudar na casa, como um ar‑condicionado novo.'],
+  ['Pedido à distribuidora', 'Enviamos o projeto e os documentos. O telhado espera a aprovação.', 'assinar os papéis. O prazo é da distribuidora, e nós avisamos cada resposta.'],
+  ['Instalação', 'Gancho na madeira, trilho no gancho, painel no trilho. Depois, o fio desce até o inversor.', 'liberar o acesso e combinar a hora de desligar a luz.'],
+  ['Vistoria', 'A distribuidora confere se a obra bate com o projeto. Se pedir ajuste, nós voltamos.', 'garantir que alguém abra o portão.'],
+  ['Medidor novo', 'Entra o medidor que conta nos dois sentidos, e o sistema é ligado.', 'ver a primeira conta com a gente.'],
+];
+---
+<section id="instalacao" class="instalacao">
+  <h2>Da visita ao primeiro dia de sol</h2>
+  <div class="dica">
+    <p>São seis etapas. Deslize para o lado.</p>
+    <nav class="nomes" aria-label="Etapas da obra">
+      {['Visita', 'Projeto', 'Pedido', 'Instalação', 'Vistoria', 'Medidor'].map((n, i) => <a href={`#etapa-${i + 1}`} aria-current={i === 0 ? 'step' : undefined}>{n}</a>)}
+    </nav>
+  </div>
+  <div class="passeio" tabindex="0" role="region" aria-label="As seis etapas da obra, da visita ao medidor novo">
+    <div class="obra">
+      <svg viewBox="0 0 1440 440" aria-hidden="true">
+        <circle class="astro" cx="1385" cy="58" r="44" />
+        <path class="parede" d={q(0, BE - 4, 1440, CH - BE + 4)} /><path class="sombra-b" d={q(0, BE - 4, 1440, 26)} /><path class="rodape" d={q(0, 422, 1440, 18)} /><path class="l" d="M0 422H1440" />
+        <path class="telha" d={q(0, CU, 1440, BE - CU)} /><path class="canal" d={canal} /><path class="telha" d={beira} />
+        <path class="l fina" d={nerv} /><path class="l" d={fiada + beira} />
+        <path class="cumeeira" d={q(0, CU - 9, 1440, 13)} /><path class="l" d={Array.from({ length: 34 }, (_, i) => `M${i * 44} ${CU - 9}q7 6 0 13`).join('') + `M0 ${CU - 9}H1440M0 ${CU + 4}H1440`} />
+
+        {/* visita: escada, trena, telha levantada para ver a madeira */}
+        <g transform="translate(30 0)">
+        <path class="buraco" d={q(92, 128, 63, 76)} /><path class="madeira" d={q(92, 141, 63, 8) + q(92, 179, 63, 8) + q(104, 128, 9, 76) + q(136, 128, 9, 76)} /><path class="l" d={q(92, 128, 63, 76)} />
+        <path class="telha" d="M94 212l12 -3 6 40 -12 3zM118 214l12 -1 3 41 -12 1z" /><path class="l" d="M94 212l12 -3 6 40 -12 3zM118 214l12 -1 3 41 -12 1z" />
+        <path class="trena" d={q(176, 74, 12, 186)} /><path class="tinta" d={ticks} /><path class="estojo" d="M168 256h28v26h-28z" /><path class="l" d={q(176, 74, 12, 186) + 'M168 256h28v26h-28z'} />
+        <path class="escada-s" d="M52 440L66 252h5L57 440zM88 440L92 252h5L93 440z" />
+        <path class="escada" d={'M42 440L56 236h6L48 440zM84 440L90 236h6L90 440z' + [262, 288, 314, 340, 366, 392, 418].map((y) => `M${(54 - (y - 236) * 0.069).toFixed(1)} ${y}h${(38 + (y - 236) * 0.04).toFixed(1)}v4h-${(38 + (y - 236) * 0.04).toFixed(1)}z`).join('')} />
+        </g>
+        {/* projeto: giz e medidas */}
+        <path class="giz" d={[1, 2].flatMap((b) => px(b).map((x) => q(x, PY, PW, PH))).join('')} />
+        <path class="giz cheio" d={px(1).map((x) => `M${x} ${PY}l${PW} ${PH}M${x + PW} ${PY}l${-PW} ${PH}`).join('') + `M${px(1)[0]} 84V98M${px(1)[1] + PW} 84V98M${px(1)[0]} 91H${px(1)[1] + PW}`} />
+        <g transform="translate(34 0)"><path class="papel" d="M300 326h112v84h-112z" /><path class="tinta" d="M312 390h88M312 398h52M318 380v-26l22 -14 22 14v26zM328 352l12 -7M370 380v-34h20v34z" /><path class="l" d="M300 326h112v84h-112z" />
+        </g>
+        {/* pedido: papel ao lado do medidor antigo */}
+        <g transform="translate(30 0)">
+        <path class="papel vira" d="M492 330h74l14 14v82h-88z" /><path class="tinta" d="M504 350h44M504 362h64M504 374h64M504 386h50M504 408q10 -12 16 0t18 -3" /><path class="l" d="M492 330h74l14 14v82h-88zM566 330v14h14" />
+        <path class="cano" d="M656 336V292" /><path class="metal" d="M632 332h48v66h-48z" /><path class="tela" d="M639 340h34v20h-34z" /><path class="l" d="M632 332h48v66h-48zM640 372h32M640 382h22" />
+        </g>
+        {/* instalação: gancho, trilho, um painel no lugar e outro chegando */}
+        <path class="sombra-p" d={[...montados.map((x) => q(x + 7, PY + 9, PW, PH)), `M${px(3)[1] + 14} ${PY + 26}h${PW}v${PH - 10}h${-PW}z`].join('')} />
+        <path class="gancho" d={[3, 4, 5].map(ganchos).join('')} /><path class="metal" d={[3, 4, 5].map(trilho).join('')} /><path class="l" d={[3, 4, 5].map(trilho).join('')} />
+        <path class="cano" d={`M${V[3] + 60} 250V324M${fSol}M${fCasa}`} />
+        {montados.map((x) => <><path class="moldura" d={q(x, PY, PW, PH)} /><path class="cel" d={cel(x, PY)} /><path class="brilho" d={`M${x + 12} ${PY + PH}L${x + 52} ${PY}h22L${x + 34} ${PY + PH}z`} /><path class="l" d={q(x, PY, PW, PH)} /></>)}
+        <g transform={`translate(${px(3)[1] + 14} ${PY - 62}) rotate(7)`}><path class="moldura" d={q(0, 0, PW, PH)} /><path class="cel" d={cel(0, 0)} /><path class="brilho" d={`M12 ${PH}L52 0h22L34 ${PH}z`} /><path class="metal" d={`M0 ${PH}h${PW}v5h${-PW}z`} /><path class="l" d={q(0, 0, PW, PH + 5)} /></g>
+        <path class="giz escuro" d={q(V[3] + 30, 324, 62, 78)} />
+        {/* vistoria: inversor e quadro na parede */}
+        <path class="equip" d={q(V[4] + 30, 324, 62, 78)} /><path class="tela" d={q(V[4] + 40, 334, 30, 14)} /><path class="led" d={q(V[4] + 76, 338, 6, 5)} /><path class="l" d={q(V[4] + 30, 324, 62, 78) + `M${V[4] + 30} 366h62`} />
+        <path class="equip" d={q(V[4] + 137, 332, 40, 50)} /><path class="tela" d={[0, 1, 2, 3].map((k) => q(V[4] + 143 + k * 7.5, 346, 5, 14)).join('')} /><path class="l" d={q(V[4] + 137, 332, 40, 50)} /><text class="legenda" x={V[4] + 157} y="326">Quadro</text>
+        <path class="placa" d={q(V[5] + 8, 330, 104, 58)} /><path class="l escura" d={q(V[5] + 12, 334, 96, 50)} /><text class="aviso" x={V[5] + 60} y="355">Cuidado</text><text class="aviso m" x={V[5] + 60} y="374">geração própria</text>
+        {/* placa e medidor novo, com a primeira energia indo e vindo */}
+        <path class="cano" d="M1410 400H1450" />
+        <path class="fluxo so-dia" d={`M${px(5)[1] + 40} 267H${V[4] + 60}V324M${fCasa}`} /><path class="fluxo rua-f" d="M1417 400H1450" />
+        <g transform="translate(15 0)"><path class="equip" d="M1290 326h112v102h-112z" /><path class="tela" d="M1302 338h88v46h-88z" /><path class="mostra" d="M1309 344h74v34h-74z" /><path class="seta" d="M1322 352h16l-8 18zM1354 370h16l-8 -18z" /><path class="l" d="M1290 326h112v102h-112zM1306 398h80M1306 408h54M1306 418h68" /></g>
+      </svg>
+      <ol>
+        {passos.map(([nome, faz, voce], i) => (
+          <li id={`etapa-${i + 1}`} class={`p${i + 1}`}><h3>{nome}</h3><p>{faz}</p><p><b>Sua parte:</b> {voce}</p></li>
+        ))}
+      </ol>
+    </div>
+  </div>
+  <div class="anda" hidden><button type="button" data-anda="-1" disabled>Anterior</button><button type="button" data-anda="1">Próxima</button></div>
+</section>
+<script>
+  // Celular e tablet: os nomes e os botões levam à etapa. Sem JS, os nomes são âncoras e o telhado desliza com o dedo.
+  const s = document.querySelector<HTMLElement>('#instalacao')!, trilho = s.querySelector<HTMLElement>('.passeio')!, anda = s.querySelector<HTMLElement>('.anda')!;
+  const etapas = [...s.querySelectorAll<HTMLElement>('li')], nomes = [...s.querySelectorAll<HTMLElement>('.nomes a')], [volta, vai] = anda.querySelectorAll('button');
+  let atual = 0, pedida = false; // pedida: a etapa veio de um toque, e a rolagem até ela não muda a marca
+  const fim = () => trilho.scrollWidth - trilho.clientWidth;
+  function marca(i: number) {
+    atual = i; nomes.forEach((n, k) => (k === i ? n.setAttribute('aria-current', 'step') : n.removeAttribute('aria-current')));
+    volta.disabled = i === 0; vai.disabled = i === etapas.length - 1;
+  }
+  function ir(i: number) {
+    pedida = true; marca(i);
+    trilho.scrollTo({ left: Math.min(fim(), etapas[i].offsetLeft), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  nomes.forEach((n, i) => n.addEventListener('click', (e) => { e.preventDefault(); ir(i); }));
+  anda.addEventListener('click', (e) => { const d = Number((e.target as HTMLElement).dataset.anda); if (d) ir(Math.min(etapas.length - 1, Math.max(0, atual + d))); });
+  for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown']) trilho.addEventListener(t, () => (pedida = false), { passive: true });
+  trilho.addEventListener('scroll', () => {
+    if (pedida) return; const x = trilho.scrollLeft;
+    const i = x > fim() - 4 ? etapas.length - 1 : etapas.findLastIndex((l) => l.offsetLeft <= x + 70); if (i !== atual) marca(Math.max(0, i));
+  }, { passive: true });
+  anda.hidden = false;
+</script>
+<style>
+  .instalacao { --muro: color-mix(in srgb, var(--luz) 45%, var(--pagina)); --cabo: #232038; background: var(--pagina); overflow: hidden; }
+  :global([data-tom='escuro']) .instalacao { --cabo: #a3abda; --sentido: reverse; --dia: 0; }
+  .dica { padding: 0 var(--margem) 1rem; }
+  .dica p { margin: 0; }
+  .nomes { display: flex; justify-content: space-between; margin: .5rem -.3rem 0; max-width: 34rem; }
+  .nomes a { position: relative; display: grid; place-items: center; min-height: 2.75rem; padding: 0 .3rem; font: 400 1.1875rem/1 var(--titulo); color: var(--texto); text-decoration: none; white-space: nowrap; }
+  .nomes a::after { content: ''; position: absolute; inset: auto .3rem .4rem; height: 3px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+  .nomes a:is([aria-current], :hover)::after { transform: none; }
+  .anda { display: flex; gap: 2px; padding: 0 var(--margem) 2.5rem; background: var(--campo); }
+  .anda[hidden] { display: none; }
+  .anda button { min-height: 2.9rem; padding: 0 1.25rem; font: 600 1.0625rem/1 var(--corpo); background: var(--acao); color: var(--texto-acao); border: 0; border-radius: 0 3px 3px 0; cursor: pointer; }
+  .anda button:first-child { border-radius: 3px 0 0 3px; }
+  .anda button:disabled { background: var(--pagina); color: var(--texto-suave); cursor: default; }
+  h2 { padding: clamp(3.5rem, 8vw, 6rem) var(--margem) 1rem; max-width: 11ch; box-sizing: content-box; }
+  .passeio { background: var(--campo); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--texto) transparent; }
+  .passeio:focus-visible { outline-offset: -4px; }
+  .obra { width: 1440px; background: var(--campo); }
+  svg { display: block; width: 100%; height: auto; background: var(--pagina); }
+  ol { list-style: none; margin: 0; padding: 1rem 0 1.5rem; display: grid; grid-template-columns: 270fr 225fr 225fr 240fr 225fr 255fr; }
+  li { padding: 0 .4rem 0 var(--margem); scroll-snap-align: start; }
+  li p { margin: .5rem 0 0; }
+  b { font-weight: 650; }
+
+  path { vector-effect: non-scaling-stroke; }
+  .l, .tinta, .giz, .gancho, .cano, .fluxo { fill: none; stroke-linejoin: round; }
+  .l { stroke: color-mix(in srgb, var(--texto) 62%, transparent); stroke-width: 1; }
+  .fina { stroke-width: .6; }
+  .escura { stroke: #232038; }
+  .tinta { stroke: #232038; stroke-width: 1; }
+  .giz { stroke: color-mix(in srgb, #ffffff 80%, var(--luz)); stroke-width: 2; stroke-dasharray: 7 5; }
+  .cheio { stroke-dasharray: none; stroke-width: 1; }
+  .escuro { stroke: var(--texto); stroke-width: 1.4; }
+  .astro { fill: var(--sol); }
+  .parede { fill: var(--muro); }
+  .sombra-b { fill: color-mix(in srgb, var(--sombra) 45%, var(--luz)); }
+  .rodape { fill: color-mix(in srgb, var(--sombra) 60%, var(--luz)); }
+  .telha { fill: color-mix(in srgb, #c9553a 74%, var(--luz)); }
+  .canal { fill: color-mix(in srgb, #a63c31 62%, var(--sombra)); }
+  .cumeeira { fill: color-mix(in srgb, #c9553a 55%, var(--luz)); }
+  .buraco { fill: color-mix(in srgb, #2c1626 75%, var(--sombra)); }
+  .madeira { fill: color-mix(in srgb, #c28a4e 72%, var(--luz)); }
+  .trena, .placa, .led { fill: #ffc233; }
+  .estojo { fill: color-mix(in srgb, #9c1f2c 80%, var(--luz)); }
+  .escada { fill: color-mix(in srgb, #dfe5ec 60%, var(--luz)); stroke: #232038; stroke-width: .8; }
+  .escada-s, .sombra-p { fill: color-mix(in srgb, #4a1f38 55%, var(--sombra)); opacity: .55; }
+  .papel, .equip { fill: color-mix(in srgb, #f4f6f8 62%, var(--luz)); }
+  .metal, .moldura { fill: color-mix(in srgb, #cfd6df 60%, var(--luz)); }
+  .gancho { stroke: color-mix(in srgb, #e6ebf0 70%, var(--luz)); stroke-width: 2.5; }
+  .cel { fill: color-mix(in srgb, #142a63 82%, var(--sombra)); }
+  .brilho { fill: var(--luz); opacity: .22; }
+  .tela { fill: color-mix(in srgb, #142a63 70%, var(--sombra)); }
+  .mostra { fill: color-mix(in srgb, #c9dccb 65%, var(--luz)); }
+  .seta { fill: #9c1f2c; }
+  .cano { stroke: var(--cabo); stroke-width: 4; }
+  #instalacao[data-vista] { --anda: running; }
+  .fluxo { stroke: #ffc233; stroke-width: 2; stroke-dasharray: 9 8; animation: corre 1s linear infinite var(--anda, paused); }
+  .so-dia { opacity: var(--dia, 1); }
+  .rua-f { animation-direction: var(--sentido); }
+  .legenda { font: 550 15px var(--corpo); fill: var(--texto); text-anchor: middle; }
+  .aviso { font: 400 22px var(--titulo); fill: #232038; text-anchor: middle; } .m { font-size: 17px; }
+  @keyframes corre { to { stroke-dashoffset: -17; } }
+
+  @media (max-width: 359px) { .nomes a { font-size: 1.03rem; padding: 0 .15rem; } .nomes a::after { inset-inline: .15rem; } }
+  @media (min-width: 1240px) {
+    h2 { max-width: none; padding-bottom: 2.5rem; }
+    .dica, .anda { display: none; }
+    .passeio { overflow: visible; }
+    .obra { width: 100%; }
+    ol { padding: 0 0 clamp(4rem, 7vw, 6rem); }
+    li { padding: 1.5rem .5rem 0 .9rem; margin-left: 1.1vw; border-left: 1px solid var(--texto); }
+    .p1 { margin-left: var(--margem); } .p6 { padding-right: 1.5rem; }
+  }
+</style>

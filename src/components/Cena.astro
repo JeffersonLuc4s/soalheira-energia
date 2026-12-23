@@ -1,0 +1,29 @@
+---
+// A casa que muda com a hora. Ocupa 100% do pai (que precisa de position: relative e altura).
+// O CSS da reserva repete a conta de src/scripts/cena/enquadre.js, para o 3D entrar sem pulo.
+---
+<div class="cena" data-cena role="img" aria-label="Casa cearense em corte, com painéis solares no telhado, inversor e bateria na parede, medidor e poste na rua.">
+  <div class="reserva"></div>
+  <canvas class="gl" data-gl></canvas>
+  <canvas class="fios"></canvas>
+</div>
+<style>
+  .cena { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; --hora-r: url('../cena/meiodia-retrato.webp'); --hora-p: url('../cena/meiodia-paisagem.webp'); }
+  :global([data-periodo='manha']) .cena { --hora-r: url('../cena/manha-retrato.webp'); --hora-p: url('../cena/manha-paisagem.webp'); }
+  :global([data-periodo='tarde']) .cena { --hora-r: url('../cena/tarde-retrato.webp'); --hora-p: url('../cena/tarde-paisagem.webp'); }
+  :global([data-periodo='noite']) .cena { --hora-r: url('../cena/noite-retrato.webp'); --hora-p: url('../cena/noite-paisagem.webp'); }
+  .reserva { --m: min(var(--livre-l, 100cqw) / 13.2, var(--livre-a, 30cqh) / 8.2); position: absolute; width: calc(21 * var(--m)); height: calc(16.4 * var(--m));
+    left: calc(var(--livre-x, 0px) + var(--livre-l, 100cqw) / 2 - 10.35 * var(--m)); top: calc(var(--livre-y, 56cqh) + var(--livre-a, 30cqh) - 11.7 * var(--m)); background: var(--hora-r) 0 0 / 100% 100% no-repeat; }
+  @media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+    .reserva { --m: min(var(--livre-l, 50cqw) * .88 / 13.2, var(--livre-a, 57cqh) / 8.2); width: calc(38 * var(--m)); left: calc(var(--livre-x, 50cqw) + var(--livre-l, 50cqw) * .56 - 24.35 * var(--m)); top: calc(var(--livre-y, 30cqh) + var(--livre-a, 57cqh) - 11.7 * var(--m)); background-image: var(--hora-p); }
+  }
+  canvas { position: absolute; visibility: hidden; }
+  .gl { inset: 0; width: 100%; height: 100%; }
+  .cena[data-pronta] .gl, .cena[data-fios] .fios { visibility: visible; }
+  :global(.js #abertura:not([data-medida])) .reserva { visibility: hidden; } /* espera a medida, para a casa não pular */
+  .cena[data-pronta] .reserva { visibility: hidden; background-image: none; } /* corte seco: num cruzamento apareceriam dois sóis */
+</style>
+<script>
+  import { iniciarCena } from '../scripts/cena/cena.js';
+  document.querySelectorAll('[data-cena]').forEach((c) => iniciarCena(c));
+</script>

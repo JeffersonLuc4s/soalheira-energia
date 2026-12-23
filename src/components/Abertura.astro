@@ -1,0 +1,97 @@
+---
+import { PARADAS } from '../lib/dia.js';
+import { estado } from '../lib/energia.js';
+import { TITULOS, OPCOES, frase } from '../scripts/frase.js';
+const { Cena } = Astro.props;
+// Os títulos de um dia comum vão no HTML e o CSS mostra o que hora.js marcou em data-vez: nada pisca antes do script chegar.
+const vezes = Object.entries({ ...PARADAS, solAlto: 11 }).map(([id, hora]) => ({ id, linhas: TITULOS[id].linhas, frase: frase({ hora, opcoes: OPCOES, energia: estado(hora, OPCOES) }) }));
+---
+<section class="abertura" id="abertura" aria-labelledby="titulo">
+  <div class="palco">
+    {Cena ? <Cena /> : (
+      <div class="espera" aria-hidden="true">
+        <svg viewBox="0 0 520 330" preserveAspectRatio="xMidYMax meet">
+          <path d="M60 150h400v180H60z" fill="var(--luz)" /><path d="M330 150h130v180H330z" fill="var(--sombra)" opacity=".55" />
+          <path d="M20 156 120 40h290l90 116z" fill="#b9573a" /><path d="M150 60h180l22 70H124z" fill="#1b2a55" />
+          <path d="M110 200h62v62h-62zM232 200h56v130h-56z" fill="var(--sol)" />
+        </svg>
+      </div>
+    )}
+  </div>
+  <div class="clareira"></div>
+  <div class="chamada" id="chamada">
+    <div class="quadro"><h1 id="titulo">{vezes.map((v) => <span class="vez" data-vez={v.id}>{v.linhas.map((l) => <span>{l} </span>)}</span>)}</h1></div>
+    <p class="estado" id="estado">{vezes.map((v) => <span class="vez" data-vez={v.id}>{v.frase}</span>)}</p>
+    <div class="pedido">
+      <a class="botao" href="#visita">Pedir visita</a>
+      <button type="button" class="queda" id="queda">E se faltar luz?</button>
+      <p>Energia solar para casas, comércios e sítios de Fortaleza e região</p>
+    </div>
+    <span class="so-leitor" id="queda-aviso" role="status"></span>
+  </div>
+</section>
+
+<style>
+  .abertura { position: relative; margin-top: calc(-1 * var(--topo)); min-height: calc(100svh - var(--faixa)); display: flex; flex-direction: column; overflow: clip;
+    background: linear-gradient(var(--ceu-alto), var(--ceu-baixo) 78%) }
+  /* de dia, um claro no meio: azul direto para amarelo passa por verde */
+  :global([data-tom='claro']) .abertura { background: linear-gradient(var(--ceu-alto), color-mix(in oklab, color-mix(in oklab, var(--ceu-alto), var(--ceu-baixo)) 45%, var(--luz)) 46%, var(--ceu-baixo) 82%) }
+  .palco { position: absolute; inset: 0 }
+  .chamada { position: relative; z-index: 2; padding: var(--topo) var(--margem) 0; pointer-events: none }
+  .chamada :is(a, button) { pointer-events: auto }
+  /* de tarde a casa joga sombra comprida para cá: ela termina em ponta, antes do texto. --chao-y é o horizonte da cena */
+  .clareira { display: none; position: absolute; z-index: 1; left: 0; top: var(--chao-y); bottom: 0; width: calc(var(--livre-x) + 5rem); background: var(--campo); clip-path: polygon(0 0, 87% 0, 84% 30%, 97% 74%, 91% 100%, 0 100%) }
+
+  /* o título enche sempre o mesmo quadro: --l é a linha mais longa e --n o número de linhas */
+  .quadro { container-type: size; height: var(--quadro) }
+  h1 { font-size: min(calc(100cqw / var(--l, 3.3)), calc(100cqh / var(--n, 2) / .9)); line-height: .9; text-wrap: nowrap }
+  h1 :global(span) { display: block }
+
+  .vez { display: none }
+  :global([data-vez='manha']) .vez[data-vez='manha'], :global([data-vez='meiodia']) .vez[data-vez='meiodia'], :global([data-vez='solAlto']) .vez[data-vez='solAlto'], :global([data-vez='tarde']) .vez[data-vez='tarde'], :global([data-vez='noite']) .vez[data-vez='noite'] { display: block }
+
+  .estado { margin: 1rem 0; min-height: 4.2em; max-width: 34rem; font-size: 1.125rem; line-height: 1.4; font-weight: 500; text-wrap: balance }
+  .pedido { display: flex; align-items: center; gap: .75rem }
+  .pedido p { display: none }
+  .queda { min-height: 3.25rem; padding: 0 1.1rem; border: 2px solid var(--texto); border-radius: 3px; background: none; color: var(--texto); font: 600 1.0625rem/1 var(--corpo); white-space: nowrap; cursor: pointer }
+  .queda:hover { background: color-mix(in oklab, var(--texto) 9%, transparent) }
+  :global(html:not(.js)) .queda { display: none }
+
+  .espera { position: absolute; inset: 0 }
+  .espera::after { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--barra) + 1.5rem); background: color-mix(in oklab, var(--campo) 60%, var(--sombra)) }
+  .espera svg { position: absolute; z-index: 1; left: var(--livre-x, 0); top: var(--livre-y, 50%); width: var(--livre-l, 100%); height: var(--livre-a, 40%); padding: .5rem var(--margem) 0 }
+
+  @media (max-width: 899px) {
+    .abertura { min-height: max(calc(100svh - var(--faixa)), calc(var(--topo) + var(--quadro) + 21rem)) }
+  }
+  /* celular baixo: "Pedir visita" mora no topo */
+  @media (max-width: 899px) and (max-height: 739px) {
+    .estado { margin-block: .75rem; font-size: 1rem }
+    .pedido .botao { display: none }
+    .queda { min-height: 2.75rem; padding: 0 .8rem; font-size: 1rem }
+  }
+  @media (min-width: 600px) { .estado { min-height: 2.8em; margin-bottom: 1.25rem } }
+  /* celular deitado: texto à esquerda, casa à direita */
+  @media (max-width: 899px) and (max-height: 460px) and (orientation: landscape) {
+    .abertura { min-height: calc(100svh - var(--faixa)) }
+    .chamada { width: 52%; padding-right: 0 }
+    .estado { margin: .6rem 0 0; min-height: 0; font-size: 1rem }
+    /* a pergunta sobe para a linha do topo, ao lado de "Pedir visita" */
+    .pedido { position: absolute; margin: 0; top: calc(var(--topo) / 2 - 1.375rem); left: calc(100vw - var(--margem) - 16.75rem) }
+    :global([data-periodo='tarde']) .clareira { display: block; width: calc(var(--livre-x) + 3.5rem) }
+  }
+  @media (min-width: 900px) {
+    .chamada { width: min(50%, 46rem); padding-top: calc(var(--topo) + 1vh); padding-right: 0 }
+    /* o título passa por cima do céu, além da coluna de texto; a casa fica abaixo dele */
+    .quadro { width: min(56vw, 60rem) }
+    .estado { margin-top: 1.4rem; font-size: 1.375rem; min-height: 4.2em; margin-bottom: 0 }
+    :global([data-periodo='tarde']) .clareira { display: block }
+  }
+  @media (min-width: 1240px) {
+    .pedido p { display: block; margin: 0 0 0 .5rem; max-width: 18rem; line-height: 1.35 }
+  }
+</style>
+
+<script>
+  import '../scripts/abertura.js';
+</script>

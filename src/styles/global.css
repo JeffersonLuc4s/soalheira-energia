@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@font-face { font-family: 'Letreiro'; src: url('../fontes/titulo.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Texto'; src: url('../fontes/texto.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+/* altura do morro na tela agora; registrada para poder deslizar */
+@property --alto { syntax: '<length>'; inherits: true; initial-value: 0px; }
+:root {
+  --ceu-alto: #4fb2ec;
+  --ceu-baixo: #ffe273;
+  --pagina: #ffd633;
+  --campo: #ffc400;
+  --texto: #1c1838;
+  --texto-suave: #453b4c;
+  --acao: #1d2f8c;
+  --texto-acao: #ffffff;
+  --sol: #fffbe0;
+  --luz: #ffffff;
+  --sombra: #3f74be;
+  --titulo: 'Letreiro', 'Arial Narrow', Impact, sans-serif;
+  --corpo: 'Texto', 'Helvetica Neue', Arial, sans-serif;
+  --margem: clamp(1.25rem, 5vw, 5.5rem);
+  /* a terra: faixa do alto, barra do sol e rodapé. De dia é o anil da ação; de noite, a página com um pouco da luz da lua */
+  --chao: var(--acao);
+  --chao-texto: var(--texto-acao);
+  --chao-noite: color-mix(in oklab, var(--chao) 76%, #000); /* o trecho da barra depois do pôr do sol */
+  --crista: color-mix(in oklab, var(--chao-texto) 45%, var(--chao));
+  /* barra do sol: morro (a curva do dia) + pé (as paradas) + área segura do iPhone */
+  --morro: min(2.5rem, 7svh);
+  --pe: max(44px, min(2.75rem, 8svh));
+  --barra: calc(var(--morro) + var(--pe) + max(0px, env(safe-area-inset-bottom) - .5rem));
+  /* primeira tela */
+  --faixa: 3rem;
+  --topo: 4rem;
+  --quadro: clamp(8.25rem, 100svh - 41rem, 12.5rem);
+}
+:root[data-tom='escuro'] { --chao: color-mix(in oklab, var(--luz) 38%, var(--pagina)); --chao-texto: var(--texto); --chao-noite: color-mix(in oklab, var(--chao) 45%, var(--pagina)); }
+html:not(.js) { --barra: 0px; }
+@media (min-width: 480px) { :root { --faixa: 2.25rem; } }
+@media (min-width: 600px) { :root { --quadro: clamp(9rem, 100svh - 44rem, 19rem); } }
+@media (min-width: 900px) { :root { --topo: 5.5rem; --quadro: clamp(9rem, 100svh - 30.5rem, 29rem); } }
+@media (max-height: 460px) { :root { --morro: 1.75rem; } }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding: 1.5rem 0 calc(var(--barra) + 1rem); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--pagina); color: var(--texto); font: 400 1.0625rem/1.5 var(--corpo); overflow-x: clip; }
+h1, h2, h3 { font-family: var(--titulo); font-weight: 400; line-height: .92; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(3.4rem, 13vw, 9.5rem); }
+h2 { font-size: clamp(2.8rem, 8.5vw, 6rem); }
+h3 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1; }
+p { max-width: 62ch; }
+:focus-visible { outline: 3px solid var(--acao); outline-offset: 3px; }
+.botao { display: inline-flex; align-items: center; min-height: 3.25rem; padding: 0 1.5rem; background: var(--acao); color: var(--texto-acao); font: 600 1.0625rem/1 var(--corpo); border: 0; border-radius: 3px; text-decoration: none; cursor: pointer; }
+/* ação e campo mudam juntos com a hora; o rótulo não quebra */
+.botao { white-space: nowrap; }
+.botao:hover { background: color-mix(in oklab, var(--acao) 86%, var(--texto)); }
+.arrastando, .arrastando * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.suave { color: var(--texto-suave); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }

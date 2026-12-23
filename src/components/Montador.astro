@@ -1,0 +1,120 @@
+---
+const grupos = [
+  ['motivo', 'O que você quer?', [
+    ['conta', 'Baixar a conta', 'baixar a conta de luz'],
+    ['bateria', 'Ter bateria', 'ter bateria'],
+    ['escuro', 'Não ficar no escuro', 'não ficar no escuro quando falta luz'],
+    ['entender', 'Só entender melhor', 'entender melhor como funciona'],
+  ]],
+  ['onde', 'Onde é?', [
+    ['casa', 'Casa', 'uma casa'],
+    ['comercio', 'Comércio', 'um comércio'],
+    ['sitio', 'Sítio', 'um sítio'],
+  ]],
+  ['valor', 'Quanto vem na conta, mais ou menos?', [
+    ['ate300', 'Até R$ 300', 'a conta vem até R$ 300'],
+    ['300a700', 'R$ 300 a R$ 700', 'a conta vem entre R$ 300 e R$ 700'],
+    ['mais700', 'Mais de R$ 700', 'a conta passa de R$ 700'],
+    ['naosei', 'Não sei', 'não sei de cabeça o valor da conta'],
+  ]],
+] as const;
+---
+<section id="visita" class="visita" aria-labelledby="t-visita">
+  <div class="intro">
+    <h2 id="t-visita">Pedir visita</h2>
+    <p>Três toques e a mensagem fica pronta. Nada do que você escolhe aqui é guardado.</p>
+  </div>
+
+  <div class="corpo" id="corpo-montador">
+    <div class="previa" id="previa">
+      <h3>Sua mensagem</h3>
+      <p class="balao" id="balao" aria-live="polite">Oi! Vi o site da Soalheira e quero pedir uma visita. Quero <span data-parte="motivo">contar o que procuro</span>. É para <span data-parte="onde">o meu lugar</span>, e <span data-parte="valor">digo quanto vem na conta</span>.</p>
+    </div>
+
+    <form id="form-mensagem">
+      {grupos.map(([nome, legenda, ops]) => (
+        <fieldset data-grupo={nome}>
+          <legend>{legenda}</legend>
+          <div class="opcoes">
+            {ops.map(([v, t, f]) => <label><input type="radio" autocomplete="off" name={nome} value={v} data-frase={f} /><span>{t}</span></label>)}
+          </div>
+          <p class="falta" data-falta={nome} aria-live="polite"></p>
+        </fieldset>
+      ))}
+      <button type="button" class="botao" id="ver">Ver como chega na empresa</button>
+    </form>
+
+    <div class="painel" id="painel-empresa" role="group" tabindex="-1" aria-labelledby="t-chega" hidden>
+      <h3 id="t-chega">Assim chega na empresa</h3>
+      <p class="contato">Novo contato, pelo site</p>
+      <p class="balao recebido"><span class="so-leitor">Cliente: </span><span id="texto-recebido"></span></p>
+      <p class="balao resposta"><span class="so-leitor">Empresa, resposta de exemplo: </span><span id="texto-resposta"></span></p>
+      <p class="legenda">A resposta é um exemplo.</p>
+      <p class="demo">No site da sua empresa, o botão de enviar abre o seu WhatsApp com esta mensagem pronta.</p>
+      <button type="button" class="botao" id="voltar">Mudar a mensagem</button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .visita { background: var(--campo); padding: clamp(5.25rem, 9vw, 8rem) var(--margem) clamp(4rem, 8vw, 7rem) }
+  .intro p { margin: 1rem 0 0; font-size: 1.1875rem; max-width: 32rem }
+  form { display: grid; gap: 2.25rem; margin-top: 1.75rem }
+  fieldset { border: 0; margin: 0; padding: 0 }
+  legend { padding: 0; margin-bottom: .7rem; font-weight: 600; font-size: 1.1875rem }
+
+  /* placas encostadas: a borda é dividida entre vizinhas */
+  .opcoes { display: flex; flex-wrap: wrap; padding: 0 2px 2px 0 }
+  .opcoes label { position: relative; margin: 0 -2px -2px 0; cursor: pointer }
+  .opcoes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+  .opcoes span { display: flex; align-items: center; min-height: 3.25rem; padding: .3rem 1.1rem .1rem; border: 2px solid var(--texto); font: 400 1.625rem/1 var(--titulo); white-space: nowrap }
+  .opcoes label:hover span { background: color-mix(in oklab, var(--texto) 9%, transparent) }
+  .opcoes input:checked + span { background: var(--acao); color: var(--texto-acao) }
+  .opcoes input:focus-visible + span { outline: 3px solid var(--texto); outline-offset: 3px; position: relative; z-index: 1 }
+
+  .previa, .painel { background: var(--pagina) }
+  .balao { margin: 0; padding: 1rem 1.15rem; line-height: 1.5; background: var(--chao); color: var(--chao-texto); border-radius: 3px 3px 0 3px }
+  .balao [data-parte] { text-decoration: underline dashed 1.5px; text-underline-offset: .28em }
+  .balao [data-parte]:global(.cheia) { text-decoration: none; font-weight: 700 }
+  .falta { margin: 0 }
+  .falta:not(:empty) { margin-top: .9rem; font-weight: 600; padding-left: .8rem; border-left: 4px solid var(--acao) }
+
+  .painel { padding: 1.5rem }
+  .contato { margin: .6rem 0 1rem; color: var(--texto-suave) }
+  .recebido { background: var(--campo); color: var(--texto); border-radius: 3px 3px 3px 0; margin: 0 10% .7rem 0 }
+  .resposta { margin-left: 16%; background: var(--acao); color: var(--texto-acao) }
+  :global([data-tom='escuro']) .recebido { background: var(--chao); color: var(--chao-texto) }
+  :global([data-tom='escuro']) .previa .balao { border: 1.5px solid var(--texto) }
+  .legenda { margin: .5rem 0 0; text-align: right; font-size: .9375rem; color: var(--texto-suave) }
+  .demo { margin: 1.25rem 0; padding-top: 1.1rem; border-top: 2px solid var(--texto); font-weight: 600 }
+  :global(html:not(.js)) :is(form, .previa) { display: none }
+
+  /* celular: a mensagem fica presa no alto enquanto a pessoa escolhe */
+  @media (max-width: 899px) {
+    .previa { margin: 1.75rem calc(-1 * var(--margem)) 0; padding: .7rem var(--margem) }
+    .previa h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .previa .balao { padding: .7rem .9rem; font-size: 1rem; line-height: 1.4 }
+    fieldset, .opcoes input { scroll-margin-top: 11rem }
+    .opcoes label { flex: 1 1 auto }
+    .opcoes span { padding-inline: .85rem; font-size: 1.5rem }
+    .painel { margin: 1.75rem calc(-1 * var(--margem)) 0; padding-inline: var(--margem); scroll-margin-block: 1rem calc(var(--barra) + 1rem) }
+    :global(.enviado) #ver { display: none }
+    #ver, #voltar { width: 100%; justify-content: center }
+  }
+  @media (max-width: 899px) and (min-height: 30em) {
+    .corpo:not(:global(.enviado)):not(:global(.solta)) .previa { position: sticky; top: 0; z-index: 5 }
+  }
+  @media (min-width: 900px) {
+    .corpo { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: clamp(3rem, 6vw, 7rem); align-items: start; margin-top: 2.5rem }
+    form { grid-area: 1 / 1; margin: 0; justify-items: start }
+    .previa, .painel { grid-area: 1 / 2; position: sticky; top: 2rem; padding: 2rem }
+    .previa h3 { margin-bottom: 1.1rem }
+    .previa .balao { font-size: 1.1875rem }
+    :global(.enviado) .previa, :global(.enviado) #ver { visibility: hidden }
+    .opcoes span { font-size: 1.875rem; min-height: 3.75rem; padding-inline: 1.35rem }
+  }
+</style>
+
+<script>
+  import '../scripts/montador.js';
+</script>

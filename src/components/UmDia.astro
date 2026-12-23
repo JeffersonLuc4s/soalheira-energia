@@ -1,0 +1,210 @@
+---
+// Já sai desenhado do build: meio-dia, com bateria, dia de sol. O script só dá vida.
+import { PADRAO, series, formas, arrumado, textos, fios, frase, medida, explicacao, resumoGrafico, linhasTabela, soma, faixa, fitas, px, py, Y } from '../scripts/umdia.js';
+import { totais } from '../lib/energia.js';
+const f = formas(series(PADRAO)), [titulo, texto] = explicacao(PADRAO), s = soma(PADRAO), t = totais(), fi = fitas(s.gera, s.usa);
+const largo = arrumado(false), estreito = arrumado(true), i12 = 84, sr = series(PADRAO), x = px(12);
+const horas = [6, 9, 12, 15, 18, 21, 24, 27];
+---
+<section class="umdia" id="um-dia" aria-labelledby="um-dia-titulo">
+  <header class="cabeca">
+    <h2 id="um-dia-titulo">Um dia na casa</h2>
+    <div class="fala"><p class="frase">{frase(12)}</p><p class="medida suave">{medida(12)}</p></div>
+  </header>
+
+  <figure class="figura" aria-labelledby="um-dia-resumo">
+    <p class="so-leitor" id="um-dia-resumo">{resumoGrafico()}</p>
+    <div class="quadro">
+      <svg class="tela" aria-hidden="true" width="100%" height="100%">
+        <defs><clipPath id="acima-do-solo"><rect x="0" y="0" width="100%" height="69%" /></clipPath></defs>
+        <svg class="formas" width="100%" height="100%" viewBox="0 0 1440 1000" preserveAspectRatio="none">
+          <rect class="ar" width="1440" height="690" />
+          <path class="hora-fio" d={horas.map((h) => `M${(h - 5) * 60} 690V925`).join('')} />
+          <path class="mat-sol" data-forma="direto" d={f.direto} />
+          <path class="mat-bat" data-forma="bat" d={f.bat} />
+          <path class="curvas" data-forma="curvas-bat" d={f['curvas-bat']} />
+          <path class="mat-rua" data-forma="rua" d={f.rua} />
+          <path class="riscos" data-forma="riscos" d={f.riscos} />
+          <path class="mat-bat" data-forma="ventre" d={f.ventre} />
+          <path class="curvas" data-forma="curvas-ventre" d={f['curvas-ventre']} />
+          <path class="credito" data-forma="credito" d={f.credito} />
+          <path class="fantasma fantasma-sol" data-forma="fantasma-sol" d={f['fantasma-sol']} />
+          <path class="fantasma" data-forma="fantasma-usa" d={f['fantasma-usa']} />
+          <path class="contorno" data-forma="usa" d={f.usa} />
+          <path class="contorno forte" data-forma="gera" d={f.gera} />
+          <path class="solo" d="M0 690H1440" />
+          <path class="fios largo" d={fios(largo)} />
+          <path class="fios estreito" d={fios(estreito)} />
+        </svg>
+        <g class="horas">{horas.map((h) => <text x={px(h)} y="96.5%" text-anchor="middle">{h % 24}h</text>)}</g>
+        <line class="agora-fio agora-vao" x1={x} x2={x} y1="0" y2="92.5%" />
+        <line class="agora-fio agora-risco" x1={x} x2={x} y1="0" y2="92.5%" />
+        <line class="fluxo" x1={x} x2={x} y1={py(Y(sr.direto[i12] + sr.bat[i12]))} y2={py(690 + sr.soc[i12] * 13.4)} />
+        <g class="textos largo" set:html={textos(largo)} />
+        <g class="textos estreito" set:html={textos(estreito)} />
+        <g clip-path="url(#acima-do-solo)"><circle class="agora-sol" cx={x} cy={py(Y(sr.g[i12]))} /></g>
+        <rect class="agora-janela" x={x} y={py(Y(sr.c[i12]))} width="16" height="16" transform="translate(-8 -8)" />
+      </svg>
+      <div class="puxador" role="slider" tabindex="0" aria-label="Hora no gráfico" aria-valuemin="5" aria-valuemax="29" aria-valuenow="12" aria-valuetext="12h"><span>12h</span></div>
+    </div>
+    <figcaption class="legenda suave">Casa de exemplo em Fortaleza, com 5 kWp de painel e geração de um dia médio. <span class="dica">Arraste o gráfico para mudar a hora.</span></figcaption>
+  </figure>
+
+  <div class="mesa">
+    <div class="chaves">
+      <fieldset class="chave"><legend class="so-leitor">Sistema da casa</legend>
+        <label><input type="radio" autocomplete="off" name="sistema-dia" value="bateria" checked /><span>Com bateria</span></label>
+        <label><input type="radio" autocomplete="off" name="sistema-dia" value="rede" /><span>Sem bateria</span></label>
+      </fieldset>
+      <fieldset class="chave"><legend class="so-leitor">Tempo</legend>
+        <label><input type="radio" autocomplete="off" name="tempo-dia" value="sol" checked /><span>Dia de sol</span></label>
+        <label><input type="radio" autocomplete="off" name="tempo-dia" value="nublado" /><span>Dia nublado</span></label>
+      </fieldset>
+      <button class="queda" type="button">Faltou luz na rua</button>
+    </div>
+    <div class="explica" role="status"><h3>{titulo}</h3><p>{texto}</p></div>
+  </div>
+
+  <div class="somas">
+    <h3>Em 24 horas, o telhado gera <span class="total-gera">{Math.round(t.gerado)} kWh</span></h3>
+    <div class="faixas" aria-hidden="true">
+      <svg class="so-defs" width="0" height="0"><defs>
+        <pattern id="tex-bat" width="40" height="9" patternUnits="userSpaceOnUse"><path class="curvas" d="M0 4.5H40" /></pattern>
+        <pattern id="tex-rua" width="9" height="40" patternUnits="userSpaceOnUse"><path class="riscos" d="M4.5 0V40" /></pattern>
+      </defs></svg>
+      <svg class="faixa faixa-gera largo" width="100%" set:html={faixa(s.gera, s.gera, 0, false)} />
+      <svg class="faixa faixa-gera estreito" width="100%" set:html={faixa(s.gera, s.gera, 0, true)} />
+      <svg class="fitas" width="100%" viewBox="0 0 1000 100" preserveAspectRatio="none">
+        <path class="fita-sol" data-forma="fita-sol" d={fi.sol} /><path class="fita-bat" data-forma="fita-bat" d={fi.bat} /><path class="fita-rua" data-forma="fita-rua" d={fi.rua} />
+      </svg>
+      <svg class="faixa faixa-usa largo" width="100%" set:html={faixa(s.usa, s.usa, 1, false)} />
+      <svg class="faixa faixa-usa estreito" width="100%" set:html={faixa(s.usa, s.usa, 1, true)} />
+    </div>
+    <h3>e a casa usa <span class="total-usa">{Math.round(t.consumido)} kWh</span></h3>
+    <p class="suave"><span class="nota">{s.nota}</span> O kWh é a medida que vem na conta de luz.</p>
+    <details>
+      <summary>Ver os números por hora</summary>
+      <table>
+        <caption class="so-leitor">Casa de exemplo, valores em kW por hora do dia</caption>
+        <thead><tr><th scope="col">Hora</th><th scope="col">Telhado (kW)</th><th scope="col">Casa (kW)</th><th scope="col">Bateria</th><th scope="col">Rua (kW)</th></tr></thead>
+        <tbody set:html={linhasTabela(PADRAO)} />
+      </table>
+    </details>
+  </div>
+</section>
+
+<script>
+  import { montar } from '../scripts/umdia.js';
+  montar();
+</script>
+
+<style is:global>
+/* global porque os rótulos são escritos pelo script; tudo fica dentro de .umdia */
+.umdia { --claro: 0%; --cheio-sol: color-mix(in srgb, var(--luz) var(--claro), var(--sol)); --tinta-sol: var(--texto); padding: clamp(4rem, 9vw, 7.5rem) 0; background: var(--pagina); }
+:root[data-tom='escuro'] .umdia { --cheio-sol: color-mix(in srgb, var(--sol) 84%, var(--texto)); --tinta-sol: var(--texto-acao); }
+.umdia .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.umdia .cabeca, .umdia .mesa, .umdia .somas, .umdia .legenda { padding-inline: var(--margem); }
+.umdia .cabeca { display: grid; gap: 1.1rem; padding-bottom: 1.25rem; }
+.umdia .frase { margin: 0; font: 400 clamp(1.6rem, 2.9vw, 2.6rem)/1.05 var(--titulo); max-width: 30ch; min-height: 3.15em; text-wrap: pretty; }
+.umdia .medida { margin: .5rem 0 0; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.umdia .figura { margin: 0; }
+.umdia .legenda { padding-top: .75rem; font-size: .9375rem; }
+
+/* gráfico */
+.umdia .quadro { position: relative; height: 25rem; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.umdia .tela { display: block; position: absolute; inset: 0; overflow: hidden; }
+.umdia .formas path { fill: none; vector-effect: non-scaling-stroke; }
+.umdia .ar { fill: var(--campo); }
+.umdia .mat-sol { fill: var(--cheio-sol) !important; }
+.umdia .mat-bat { fill: var(--acao) !important; }
+.umdia .mat-rua { fill: var(--campo) !important; }
+.umdia .curvas { fill: none; stroke: var(--texto-acao); stroke-width: 1; opacity: .42; }
+.umdia .riscos { fill: none; stroke: var(--texto); stroke-width: 1; opacity: .6; }
+.umdia .contorno { stroke: var(--texto); stroke-width: 1.5; stroke-linejoin: round; }
+.umdia .contorno.forte { stroke-width: 2.5; }
+.umdia .fantasma { stroke: var(--texto); stroke-width: 1.25; opacity: 0; transition: opacity .5s; }
+.umdia[data-queda='true'] .fantasma, .umdia[data-tempo='nublado'] .fantasma-sol { opacity: .75; }
+.umdia .credito { stroke: var(--texto); stroke-width: 2; }
+.umdia .solo { stroke: var(--texto); stroke-width: 2; }
+.umdia .hora-fio { stroke: var(--texto); stroke-width: 1; opacity: .22; }
+.umdia .fios { stroke: var(--texto); stroke-width: 1.25; }
+.umdia .horas { font: 500 .9375rem/1 var(--corpo); fill: var(--texto); font-variant-numeric: tabular-nums; }
+.umdia .rot { font-family: var(--titulo); paint-order: stroke; stroke-width: 9px; stroke-linejoin: round; }
+.umdia .rot-m { font-size: 1.125rem; }
+.umdia .rot-g { font-size: 1.3125rem; }
+.umdia .rot-campo { fill: var(--texto); stroke: var(--campo); }
+.umdia .rot-pagina { fill: var(--texto); stroke: var(--pagina); }
+.umdia .rot-bat { fill: var(--texto-acao); stroke: var(--acao); stroke-width: 6px; }
+.umdia .rot-sol { fill: var(--tinta-sol); stroke: var(--cheio-sol); }
+.umdia .textos, .umdia .fios { transition: opacity .18s; }
+.umdia .rot { transition: transform .16s ease-out, opacity .12s; }
+.umdia .rot.fora { opacity: 0; }
+.umdia .trocando .textos, .umdia .trocando .fios { opacity: 0; }
+
+/* agora */
+.umdia .agora-vao { stroke: var(--pagina); stroke-width: 6; }
+.umdia .agora-risco { stroke: var(--texto); stroke-width: 1.5; }
+.umdia .fluxo { stroke: var(--texto); stroke-width: 5; stroke-dasharray: 9 9; }
+.umdia .fluxo.parado { opacity: 0; }
+.umdia .visivel .fluxo { animation: umdia-anda .7s linear infinite; }
+@keyframes umdia-anda { to { stroke-dashoffset: -18; } }
+.umdia .agora-sol { r: 12px; fill: var(--sol); stroke: var(--texto); stroke-width: 2; }
+.umdia .agora-janela { fill: var(--sol); stroke: var(--texto); stroke-width: 2; }
+.umdia[data-casa='apagada'] .agora-janela { fill: var(--campo); }
+.umdia .puxador { --x: 29.167%; position: absolute; top: 0; left: clamp(1.9rem, var(--x), 100% - 1.9rem); transform: translateX(-50%); display: grid; min-width: 3.4rem; height: 2.75rem; place-items: start center; }
+.umdia .puxador span { display: grid; place-items: center; min-width: 3.4rem; height: 2rem; padding: 0 .5rem; background: var(--texto); color: var(--pagina); font: 400 1.375rem/1 var(--titulo); }
+.umdia .puxador:focus-visible { outline-color: var(--texto); }
+.umdia .puxador.pelo-mouse { outline: 0; }
+
+/* chaves */
+.umdia .mesa { display: grid; gap: 1.5rem; padding-top: 1.5rem; }
+.umdia .chaves { display: grid; gap: .625rem; align-content: start; }
+.umdia .chave { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; border: 2px solid var(--texto); border-radius: 3px; }
+.umdia .chave label { position: relative; cursor: pointer; }
+.umdia .chave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.umdia .chave span, .umdia .queda { display: grid; place-items: center; min-height: 2.875rem; padding: 0 1rem; font: 400 1.375rem/1 var(--titulo); }
+.umdia .chave input:checked + span { background: var(--texto); color: var(--pagina); }
+.umdia .chave input:focus-visible + span { outline: 3px solid var(--acao); outline-offset: 4px; }
+.umdia .queda { width: 100%; min-height: 3.125rem; border: 2px solid var(--acao); border-radius: 3px; background: var(--acao); color: var(--texto-acao); cursor: pointer; }
+.umdia[data-queda='true'] .queda { background: none; color: var(--texto); border-color: var(--texto); }
+.umdia .explica p { margin: .7rem 0 0; }
+
+/* soma do dia */
+.umdia .somas { padding-top: clamp(2.5rem, 6vw, 4.5rem); }
+.umdia .so-defs { position: absolute; }
+.umdia .faixas { margin: .75rem 0; border-left: 1.5px solid var(--texto); }
+.umdia .faixa { display: block; height: 4.25rem; overflow: visible; }
+.umdia .fecho { stroke: var(--texto); stroke-width: 1.5; }
+.umdia .faixa .mat-rua { stroke: none; }
+.umdia .tex-bat { fill: url(#tex-bat); }
+.umdia .tex-rua { fill: url(#tex-rua); }
+.umdia .faixa text { paint-order: stroke; stroke-width: 6px; stroke-linejoin: round; }
+.umdia .faixa .n { font: 400 1.875rem/1 var(--titulo); }
+.umdia .faixa .p { font: 500 .9375rem/1 var(--corpo); }
+.umdia .fitas { display: block; height: 2.25rem; overflow: visible; }
+.umdia .fita-sol { fill: var(--cheio-sol); }
+.umdia .fita-bat { fill: var(--acao); }
+.umdia .fita-rua { fill: none; stroke: var(--texto); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.umdia .somas > p { margin: 1rem 0 0; }
+.umdia details { margin-top: 1rem; }
+.umdia summary { min-height: 2.75rem; padding: .6rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; width: fit-content; }
+.umdia table { border-collapse: collapse; width: 100%; max-width: 44rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.umdia th, .umdia td { padding: .5rem .5rem .5rem 0; border-bottom: 1px solid color-mix(in srgb, var(--texto) 30%, transparent); text-align: left; vertical-align: bottom; font-weight: 400; }
+.umdia thead th { font-weight: 600; line-height: 1.2; }
+
+.umdia .largo { display: none; }
+@media (min-width: 48rem) {
+  .umdia .largo { display: inline; } .umdia .faixa.largo { display: block; }
+  .umdia .estreito, .umdia .faixa.estreito { display: none; }
+  .umdia .cabeca { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; gap: 3rem; }
+  .umdia .frase { display: grid; align-content: end; max-width: 40ch; }
+  .umdia .quadro { height: clamp(26rem, 31.5vw, 36rem); }
+  .umdia .rot-m { font-size: clamp(1.25rem, 1.8vw, 1.625rem); }
+  .umdia .rot-g { font-size: clamp(1.625rem, 2.6vw, 2.5rem); }
+  .umdia .agora-sol { r: 21px; }
+  .umdia .mesa { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; }
+  .umdia .explica { min-height: 11rem; }
+}
+@media (scripting: none) { .umdia .chaves, .umdia .dica { display: none; } .umdia .explica { min-height: 0; } }
+@media (forced-colors: active) { .umdia .tela, .umdia .faixa, .umdia .fitas { forced-color-adjust: none; } }
+</style>
