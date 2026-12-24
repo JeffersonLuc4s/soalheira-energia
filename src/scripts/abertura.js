@@ -1,8 +1,6 @@
 import { aoMudar, iniciar, opcao, agora } from '../lib/dia.js';
 import { TITULOS, titulo, frase } from './frase.js';
 import { altura, PONTE } from './escala.js';
-import { enquadrar } from './cena/enquadre.js';
-import { SUBIDA } from './cena/medidas.js';
 const $ = (id) => document.getElementById(id);
 const secao = $('abertura'), queda = $('queda'), h1 = $('titulo'), p = $('estado'), raiz = document.documentElement;
 const cor = document.querySelector('meta[name="theme-color"]');
@@ -40,10 +38,6 @@ function mede() {
   const x = largo.matches ? c.right - s.left : 0, y = largo.matches ? topo.bottom - s.top + document.querySelector('.quadro').offsetHeight * 0.36 : c.bottom - s.top;
   const r = { x, y, l: s.width - x, a: Math.max(0, fim - y) };
   for (const k in r) secao.style.setProperty(`--livre-${k}`, `${Math.round(r[k])}px`);
-  // onde o chão começa, pela conta da própria cena (com as mesmas frestas entre as linhas que ela usa)
-  const frestas = [p, document.querySelector('.pedido')].map((n) => n.getBoundingClientRect()).filter((q) => q.height).map((q) => q.top - s.top - 4);
-  const q = enquadrar(s.width, s.height, { ...r, frestas });
-  secao.style.setProperty('--chao-y', `${Math.round(q.oy - q.horizonte * SUBIDA * q.s)}px`);
   secao.dataset.medida = '';
   secao.dispatchEvent(new CustomEvent('livre', { detail: r }));
 }

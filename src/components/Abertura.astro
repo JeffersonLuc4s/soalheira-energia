@@ -18,7 +18,6 @@ const vezes = Object.entries({ ...PARADAS, solAlto: 11 }).map(([id, hora]) => ({
       </div>
     )}
   </div>
-  <div class="clareira"></div>
   <div class="chamada" id="chamada">
     <div class="quadro"><h1 id="titulo">{vezes.map((v) => <span class="vez" data-vez={v.id}>{v.linhas.map((l) => <span>{l} </span>)}</span>)}</h1></div>
     <p class="estado" id="estado">{vezes.map((v) => <span class="vez" data-vez={v.id}>{v.frase}</span>)}</p>
@@ -39,8 +38,6 @@ const vezes = Object.entries({ ...PARADAS, solAlto: 11 }).map(([id, hora]) => ({
   .palco { position: absolute; inset: 0 }
   .chamada { position: relative; z-index: 2; padding: var(--topo) var(--margem) 0; pointer-events: none }
   .chamada :is(a, button) { pointer-events: auto }
-  /* de tarde a casa joga sombra comprida para cá: ela termina em ponta, antes do texto. --chao-y é o horizonte da cena */
-  .clareira { display: none; position: absolute; z-index: 1; left: 0; top: var(--chao-y); bottom: 0; width: calc(var(--livre-x) + 5rem); background: var(--campo); clip-path: polygon(0 0, 87% 0, 84% 30%, 97% 74%, 91% 100%, 0 100%) }
 
   /* o título enche sempre o mesmo quadro: --l é a linha mais longa e --n o número de linhas */
   .quadro { container-type: size; height: var(--quadro) }
@@ -78,14 +75,12 @@ const vezes = Object.entries({ ...PARADAS, solAlto: 11 }).map(([id, hora]) => ({
     .estado { margin: .6rem 0 0; min-height: 0; font-size: 1rem }
     /* a pergunta sobe para a linha do topo, ao lado de "Pedir visita" */
     .pedido { position: absolute; margin: 0; top: calc(var(--topo) / 2 - 1.375rem); left: calc(100vw - var(--margem) - 16.75rem) }
-    :global([data-periodo='tarde']) .clareira { display: block; width: calc(var(--livre-x) + 3.5rem) }
   }
   @media (min-width: 900px) {
     .chamada { width: min(50%, 46rem); padding-top: calc(var(--topo) + 1vh); padding-right: 0 }
     /* o título passa por cima do céu, além da coluna de texto; a casa fica abaixo dele */
     .quadro { width: min(56vw, 60rem) }
     .estado { margin-top: 1.4rem; font-size: 1.375rem; min-height: 4.2em; margin-bottom: 0 }
-    :global([data-periodo='tarde']) .clareira { display: block }
   }
   @media (min-width: 1240px) {
     .pedido p { display: block; margin: 0 0 0 .5rem; max-width: 18rem; line-height: 1.35 }

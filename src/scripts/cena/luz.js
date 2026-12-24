@@ -54,7 +54,7 @@ void main() {
   } else if (vD == 10) { risco = fio(vU.y / .1 + .1 * sin(vU.x * .8), .7) * .5; semHach = 1.; }
   else if (vD == 13) { float k = abs(vU.x - .5); m = k > .3 && k < .4 ? vec3(.86, .34, .26) : k < .09 ? vec3(.2, .42, .66) : m; semHach = 1.; }
   float quieto = chao * uCalmo * (1. - smoothstep(-9.5, -6.2, dot(vP, uDir))); risco *= 1. - quieto; // embaixo do texto o chão se cala
-  float borda = chao * uCalmo * (1. - corte(dot(vP, uDir) + 7. + .55 * sin(vP.z * .17 + .8))); // e a sombra termina antes dele, numa curva só
+  float borda = chao * uCalmo * (1. - smoothstep(-10.6, -5.6, dot(vP, uDir))); // e a sombra se desfaz aos poucos antes dele, sem beirada
   // ---- dois tons
   float f = fwidth(nl) + .004, dir = smoothstep(lim - f, lim + f, nl); if (vD != 15) dir *= projetada(); else dir *= mix(1., projetada(), .75);
   float s = mix(.42, max(dir, borda), uForca), k = abs(n.y) > .7 ? 1. : abs(n.z) > .6 ? .95 : .84;
